@@ -1,0 +1,85 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>게임</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:auto;padding:14px;max-width:520px;background:#f6f7fb;color:#1a1a2e}
+.card{background:#fff;border-radius:14px;padding:16px;margin:10px 0;box-shadow:0 1px 4px #0002}
+button{font:inherit;padding:14px;border:0;border-radius:12px;background:#4b5bdc;color:#fff;width:100%;margin:6px 0}
+button.o{background:#e5e7f5;color:#222}button.on{background:#ef476f}button:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.grid button{padding:12px 0;margin:0}
+.bar{display:flex;justify-content:space-between;font-size:14px}
+.ban{background:#ffd166;padding:14px;border-radius:12px;text-align:center;font-weight:700;margin:10px 0}
+textarea,input{font:inherit;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ccd}
+</style></head><body><div id="app">연결 중...</div>
+<script type="module">
+import {TERMS as T} from './terms.js';
+import {login,R,get,set,update,push,onValue,chooseSide,remaining} from './firebase.js';
+import {playerCap,picksPerUndercover} from './logic.js';
+const $=document.getElementById('app');
+const S={meta:{},students:{},board:{},timer:null,rounds:{},priv:{},me:localStorage.num||null,uid:null,sel:[],selPh:'',k:1,show:false,claim:false,wants:localStorage.wants||null};
+const joined=()=>S.me&&S.students[S.me]?.uid===S.uid;
+const eff=()=>S.priv.awakened?'undercover':S.priv.role==='agent'?'player':S.priv.role;
+const sent=p=>localStorage['sent_'+p],card=h=>`<div class="card">${h}</div>`;
+const alive=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false);
+const grid=(list,k)=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n);return `<button data-t="${n}" class="${i>=0?'on':'o'}">${n}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
+
+function render(){
+ if(!S.uid||['TEXTAREA','INPUT'].includes(document.activeElement?.tagName))return;
+ if(!joined()){const n=S.meta.total||30;
+  $.innerHTML=card(`<h2>내 번호를 선택하세요</h2>${S.claim?'<p>이미 사용 중인 번호예요. 교사 승인을 기다리는 중...</p>':''}<div class="grid">${Array.from({length:n},(_,i)=>`<button data-n="${i+1}" class="${S.students[i+1]?.uid?'o':''}">${i+1}</button>`).join('')}</div>`);return}
+ const m=S.me,st=S.students[m],ph=S.meta.phase||'lobby',rk=ph.startsWith('r1')?'r1':ph.startsWith('r2')?'r2':ph.startsWith('r3')?'r3':null;
+ const R_=S.rounds[rk]||{},dead=st.alive===false,juror=dead&&st.juror,role=eff();
+ if(S.selPh!==ph){S.sel=[];S.selPh=ph}
+ let h=`<div class="bar"><b>${m}번</b><span>${dead?(juror?T.jury:'관전'):'생존'}</span><span id="tm"></span></div>`;
+ if(S.priv.role&&ph!=='lobby'&&ph!=='apply'){
+  const nm={undercover:T.undercover,player:T.player,doctor:T.doctor,agent:T.agent}[S.priv.awakened?'undercover':S.priv.role];
+  h+=card(`<button class="o" data-show="1">내 역할 ${S.show?'가리기':'보기'}</button>${S.show?`<h2>${nm}</h2>${S.priv.role==='agent'&&!S.priv.awakened?`<p>${T.agentDesc}</p>`:''}${role==='undercover'&&S.priv.mates?.length?`<p>동료: ${S.priv.mates.map(n=>n+'번'+(S.students[n]?.alive===false?'(사망)':'')).join(', ')}</p>`:''}${role==='undercover'&&S.priv.wrong?.[rk]?`<p>이번 문제의 오답: <b>${S.priv.wrong[rk]}</b></p>`:''}`:''}`)}
+ const sp=S.board.speakers||[];
+ if(sp.includes(+m)||sp.includes(String(m)))h+=`<div class="ban">🎤 발표자입니다! 앞으로 나와 주세요</div>`;
+ const q=R_.q,qv=q?card(`<h3>${q.text}</h3><p>A. ${q.A}</p><p>B. ${q.B}</p>`):'';
+ if(ph==='lobby')h+=card('입장 완료! 선생님이 시작할 때까지 기다려 주세요.');
+ else if(ph==='apply')h+=card(`<h3>역할 신청</h3><button data-w="U" class="${S.wants==='U'?'on':'o'}">${T.undercover} 희망</button><button data-w="P" class="${S.wants==='P'?'on':'o'}">${T.player} 희망</button><small>신청 인원은 공개되지 않아요. 결과는 랜덤일 수 있어요.</small>`);
+ else if(ph.endsWith('_question'))h+=qv;
+ else if(ph.endsWith('_choose')){h+=qv;const c=R_.choices?.[m];
+  h+=dead?card('관전 중이에요.'):c?card(`선택 완료: <b>${c.side}</b>`):card(`<button data-c="A">A</button><button data-c="B">B</button>`)}
+ else if(ph==='r1_reveal'){const c=R_.choices?.[m];h+=card(`정답: <b>${S.board.answer||'?'}</b><br>내 선택: ${c?.side||'-'}`)}
+ else if(ph==='r1_vote'||ph==='r3_vote'){
+  if(dead&&!juror)h+=card('관전 중이에요.');
+  else if(sent(ph))h+=card('투표 완료!');
+  else{S.k=S.board.votes||1;const cand=(S.board.candidates||[]).map(String).filter(n=>n!==String(m));
+   h+=card(`<h3>${S.k}명을 지목하세요</h3>${grid(cand,S.k)}<button data-sub="vote" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}}
+ else if(ph==='r2_jury'){h+=qv;
+  if(!juror)h+=card('배심원이 판정 중이에요.');
+  else h+=card(`<h3>배심원</h3><input id="jq" placeholder="발표자에게 질문"><button class="o" data-jq="1">질문 보내기</button>
+   ${sent(ph)?'<p>판정 완료!</p>':'<p>어느 진영이 더 설득력 있었나요?</p><button data-vd="A">A 진영</button><button data-vd="B">B 진영</button>'}`)}
+ else if(ph.startsWith('night')){const nk=ph.slice(-1);
+  if(dead)h+=card('밤이에요. 조용히 기다려 주세요.');
+  else if(sent(ph))h+=card('제출 완료! 화면을 숨기고 기다리세요.');
+  else if(role==='undercover'){S.k=picksPerUndercover(S.meta.ucAlive||3);const mates=(S.priv.mates||[]).map(String);
+   h+=card(`<h3>지목: ${S.k}명 (순서대로 1순위부터)</h3>${grid(alive().filter(n=>n!==String(m)&&!mates.includes(n)),S.k)}<button data-sub="night" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}
+  else if(role==='doctor'){S.k=1;h+=card(`<h3>구조할 사람 (자기 자신 불가)</h3>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doc" ${S.sel.length?'':'disabled'}>제출</button>`)}
+  else h+=card(`<h3>추리 메모</h3><textarea rows="6" id="memo">${localStorage.memo||''}</textarea>`)}
+ else h+=card(S.board.result||S.board.msg||'진행 중이에요.');
+ $.innerHTML=h;const mm=document.getElementById('memo');if(mm)mm.oninput=()=>localStorage.memo=mm.value;
+}
+async function join(n){const s=(await get(R('students/'+n))).val();S.me=n;localStorage.num=n;
+ if(!s?.uid||s.uid===S.uid)await update(R('students/'+n),{uid:S.uid,alive:s?.alive??true});
+ else{await set(R('claims/'+n),{uid:S.uid,at:Date.now()});S.claim=true;render()}}
+$.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,ph=S.meta.phase,rk=ph?.slice(0,2),m=S.me;
+ if(d.n)return join(d.n);
+ if(d.show){S.show=!S.show;return render()}
+ if(d.t){const i=S.sel.indexOf(d.t);i>=0?S.sel.splice(i,1):S.sel.length<S.k&&S.sel.push(d.t);return render()}
+ if(d.w){S.wants=d.w;localStorage.wants=d.w;await set(R('apply/'+m),d.w);return render()}
+ if(d.c){const cap=playerCap(S.meta.total||28,S.meta.settings?.['cap'+rk[1]]??(rk==='r1'?.6:.5));
+  eff()==='undercover'?await set(R(`rounds/${rk}/choices/${m}`),{side:d.c}):await chooseSide(rk,m,d.c,cap);return}
+ if(d.sub){const nk=ph.slice(-1);
+  if(d.sub==='vote')await set(R(`rounds/${rk}/votes/${m}`),S.sel);
+  else if(d.sub==='night')await set(R(`night/${nk}/picks/${m}`),S.sel);
+  else await set(R(`night/${nk}/doctor/${m}`),S.sel[0]);
+  localStorage['sent_'+ph]=1;return render()}
+ if(d.jq){const i=document.getElementById('jq');if(i.value.trim()){await push(R('rounds/r2/jq'),{from:m,text:i.value.trim()});i.value=''}return}
+ if(d.vd){await set(R('rounds/r2/verdict/'+m),d.vd);localStorage['sent_'+ph]=1;render()}};
+(async()=>{S.uid=await login();
+ for(const [p,k] of [['meta','meta'],['students','students'],['board','board'],['timer','timer'],['rounds','rounds'],[`private/${S.uid}`,'priv']])
+  onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});render()});
+ setInterval(()=>{const e=document.getElementById('tm');if(e)e.textContent=S.timer?remaining(S.timer)+'초':''},500)})();
+</script></body></html>

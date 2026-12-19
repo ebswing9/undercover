@@ -1,0 +1,60 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>전자칠판</title>
+<style>
+html,body{height:100%;margin:0}
+body{font-family:system-ui,sans-serif;background:#f4f6fb;color:#1a1a2e;display:flex;flex-direction:column;transition:background .6s,color .6s}
+body.night{background:#0b1026;color:#e8ebff}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;font-size:28px;font-weight:700}
+#tm{font-size:64px;font-variant-numeric:tabular-nums}#tm.low{color:#ef476f}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 40px}
+.big{font-size:64px;font-weight:800;animation:pop .8s ease both}.mid{font-size:36px;margin:16px 0}
+.q{font-size:52px;font-weight:800;margin-bottom:28px}
+.ab{display:flex;gap:40px}.o{background:#fff;color:#1a1a2e;border-radius:24px;padding:28px 40px;font-size:40px;font-weight:700;min-width:360px;box-shadow:0 4px 14px #0003}
+.win{background:#06d6a0;color:#fff}.dim{opacity:.3}
+.spk{font-size:72px;font-weight:800;color:#4b5bdc;animation:pop .6s ease both}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+footer{padding:12px 20px 18px}.g{display:grid;grid-template-columns:repeat(15,1fr);gap:6px}
+.n{background:#fff;color:#1a1a2e;border-radius:10px;padding:6px 0;font-size:22px;font-weight:700;text-align:center;box-shadow:0 1px 3px #0003}
+.n small{display:block;font-size:12px;height:14px}.n.dead{background:#9aa0b5;color:#eee;text-decoration:line-through}.n.dead small{text-decoration:none}
+</style></head><body>
+<header><span id="ph"></span><span id="tm"></span></header>
+<main id="main"></main><footer><div class="g" id="g"></div></footer>
+<script type="module">
+import {PHASE_LABEL} from './phases.js';
+import {login,R,onValue,remaining} from './firebase.js';
+const S={meta:{},students:{},board:{},timer:null,q:{}},E=id=>document.getElementById(id);let last='';
+const SP=l=>(l||[]).map(n=>n+'번').join('  ');
+function render(){
+ const ph=S.meta.phase||'lobby',rk=ph.slice(0,2),q=S.q[rk],b=S.board,rv=ph==='r1_reveal';
+ document.body.classList.toggle('night',ph.startsWith('night'));
+ E('ph').textContent=PHASE_LABEL[ph]||'';
+ const hl=s=>rv?(b.answer===s?'win':'dim'):'',
+  qc=q?.text?`<div class="q">${q.text}</div><div class="ab"><div class="o ${hl('A')}">A<br>${q.A}</div><div class="o ${hl('B')}">B<br>${q.B}</div></div>`:'';
+ const msg=b.msg?`<div class="big">${b.msg}</div>`:'<div class="big">…</div>';
+ let m='';
+ if(ph==='lobby')m='<div class="big">잠시 후 시작합니다</div>';
+ else if(ph==='apply')m='<div class="big">역할을 신청하세요</div><div class="mid">신청 결과는 비밀!</div>';
+ else if(ph==='rolesReveal')m='<div class="big">역할 카드를 확인하세요</div><div class="mid">절대 옆 사람에게 보이지 마세요</div>';
+ else if(ph.endsWith('_question'))m=qc;
+ else if(ph.endsWith('_choose'))m=qc+'<div class="mid">선택하세요! (선택 인원은 비밀)</div>';
+ else if(ph==='r2_huddle')m=qc+'<div class="mid">진영 작전타임</div>';
+ else if(ph==='r3_speak')m=`<div class="mid">발표 순서</div><div class="spk" style="font-size:52px">${SP(b.speakers)}</div>`;
+ else if(ph.endsWith('_speak'))m=qc+`<div class="mid">🎤 발표자</div><div class="spk">${SP(b.speakers)}</div>`;
+ else if(rv)m=qc+`<div class="mid">정답은 ${b.answer}!</div>`;
+ else if(ph==='r1_vote')m=`<div class="big">투표 시간</div><div class="mid">후보: ${SP(b.candidates)}</div>`;
+ else if(ph==='r3_vote')m='<div class="big">최종 투표</div><div class="mid">가장 수상한 사람을 지목하세요</div>';
+ else if(ph==='r2_jury')m=qc+'<div class="mid">배심원이 판정 중입니다</div>';
+ else if(ph.endsWith('_execute')||ph.startsWith('morning'))m=msg;
+ else if(ph.startsWith('night'))m='<div class="big">🌙 밤이 되었습니다</div><div class="mid">모두 조용히, 화면을 숨기세요</div>';
+ else if(ph==='result')m=`<div class="big">${b.result||'…'}</div>`;
+ if(m!==last){E('main').innerHTML=m;last=m}
+ const ids=Object.keys(S.students).filter(n=>S.students[n].uid).sort((a,b)=>a-b),fin=b.finalRoles;
+ E('g').innerHTML=ids.map(n=>{const s=S.students[n],d=s.alive===false;
+  return `<div class="n ${d?'dead':''}">${n}<small>${fin?fin[n]:(d&&s.revealed)||''}</small></div>`}).join('');
+}
+setInterval(()=>{const t=S.timer,e=E('tm'),r=t?remaining(t):0;e.textContent=t?r:'';e.className=t&&r<=5?'low':''},300);
+(async()=>{await login();
+ for(const[p,f]of [['meta',v=>S.meta=v||{}],['students',v=>S.students=v||{}],['board',v=>S.board=v||{}],['timer',v=>S.timer=v],
+  ['rounds/r1/q',v=>S.q.r1=v],['rounds/r2/q',v=>S.q.r2=v]])
+  onValue(R(p),s=>{f(s.val());render()})})();
+</script></body></html>
