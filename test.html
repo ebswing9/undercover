@@ -1,0 +1,62 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>테스트 모드</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:auto;padding:14px;background:#eef0f6;font-size:14px}
+.c{background:#fff;border-radius:10px;padding:12px;margin:8px 0}
+button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:#4b5bdc;color:#fff;margin:2px;cursor:pointer}
+button.r{background:#ef476f}button:disabled{opacity:.4}input,select{font:inherit;padding:6px;border:1px solid #bbc;border-radius:6px}
+.w{background:#ffd166;padding:10px;border-radius:8px;font-weight:700}#log{font-size:12px;color:#556;line-height:1.5}
+</style></head><body>
+<h2>가상 학생 테스트</h2><div class="c" id="top"></div>
+<div class="c">가상 학생 <input id="cnt" type="number" value="28" style="width:60px">명
+ <button id="mk">생성</button> <button class="r" id="rs">테스트 데이터 전체 삭제</button><br>
+ <label><input type="checkbox" id="auto" checked> 자동 반응</label> · 반응 지연 최대
+ <select id="dl"><option value="800">0.8초</option><option value="3000" selected>3초</option><option value="8000">8초</option></select></div>
+<div class="c" id="st"></div><div class="c"><b>최근 행동</b><div id="log"></div></div>
+<script type="module">
+import {login,R,set,update,push,onValue,chooseSide,GAME} from './firebase.js';
+import {playerCap,picksPerUndercover,shuffle} from './logic.js';
+const E=id=>document.getElementById(id),ok=GAME.startsWith('test');
+const S={meta:{},students:{},priv:{},board:{},rounds:{},night:{}},busy=new Set(),logs=[];
+const q=location.search.replace(/g=[^&]*/,'').replace(/^\?&?/,'');
+E('top').innerHTML=(ok?`게임 이름: <b>${GAME}</b>`:`<div class="w">⚠ 주소 끝에 <b>?g=test</b>를 붙여서 여세요. (현재 '${GAME}'는 실제 수업 데이터일 수 있어 막아 두었어요)</div>`)
+ +`<br>열기: <a href="adm.html?g=${GAME}" target="_blank">관리자</a> · <a href="board.html?g=${GAME}" target="_blank">칠판</a> · <a href="student.html?g=${GAME}" target="_blank">학생(직접 체험)</a>`;
+E('mk').disabled=E('rs').disabled=!ok;
+const log=t=>{logs.unshift(new Date().toLocaleTimeString()+' '+t);logs.length=14;E('log').innerHTML=logs.join('<br>')};
+const bots=()=>Object.keys(S.students).filter(n=>S.students[n].uid==='bot'+n);
+const aliveN=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false);
+
+E('mk').onclick=async()=>{const N=+E('cnt').value,up={};
+ for(let i=1;i<=N;i++){up['students/'+i]={uid:'bot'+i,alive:true};up['apply/'+i]=Math.random()<.2?'U':'P'}
+ await update(R(''),up);await update(R('meta'),{total:N});log(`가상 학생 ${N}명 생성`)};
+E('rs').onclick=async()=>{if(confirm(`'${GAME}'의 모든 데이터를 삭제할까요?`)){await set(R(''),null);log('초기화 완료')}};
+
+function run(){
+ const ph=S.meta.phase||'lobby',rk=ph.slice(0,2),rd=S.rounds[rk]||{},nk=ph.slice(-1),nd=S.night[nk]||{},max=+E('dl').value;
+ E('st').innerHTML=`단계: <b>${ph}</b> · 가상 학생 ${bots().length}명 · 생존 ${aliveN().length}명 · 생존 언더커버 ${S.meta.ucAlive??'-'}`;
+ if(!E('auto').checked||!ok)return;
+ for(const n of bots()){
+  const st=S.students[n],alive=st.alive!==false,juror=!alive&&st.juror,pv=S.priv['bot'+n]||{};
+  if(!pv.role)continue;
+  const role=pv.awakened?'undercover':pv.role==='agent'?'player':pv.role;
+  const job=(key,fn,msg)=>{const k=ph+key+n;if(busy.has(k))return;busy.add(k);
+   setTimeout(async()=>{try{await fn();log(`${n}번 ${msg}`)}catch(e){log(`${n}번 오류: ${e.message}`)}setTimeout(()=>busy.delete(k),3000)},Math.random()*max)};
+  const side=()=>Math.random()<.5?'A':'B';
+  if(ph.endsWith('_choose')&&alive&&!rd.choices?.[n])
+   job('c',()=>role==='undercover'?set(R(`rounds/${rk}/choices/${n}`),{side:side()})
+    :chooseSide(rk,n,side(),playerCap(S.meta.total||28,S.meta.settings?.['cap'+rk[1]]??(rk==='r1'?.6:.5))),'선택');
+  if((ph==='r1_vote'||ph==='r3_vote')&&(alive||juror)&&!rd.votes?.[n])
+   job('v',()=>set(R(`rounds/${rk}/votes/${n}`),shuffle((S.board.candidates||[]).map(String).filter(x=>x!==n)).slice(0,S.board.votes||1)),'투표');
+  if(ph==='r2_jury'&&juror){
+   if(!rd.verdict?.[n])job('j',()=>set(R('rounds/r2/verdict/'+n),side()),'판정');
+   if(Math.random()<.01)job('q',()=>push(R('rounds/r2/jq'),{from:n,text:'근거가 뭔가요?'}),'질문')}
+  if(ph.startsWith('night')&&alive){
+   if(role==='undercover'&&!nd.picks?.[n]){const k=picksPerUndercover(S.meta.ucAlive||3),mates=(pv.mates||[]).map(String);
+    if(k)job('p',()=>set(R(`night/${nk}/picks/${n}`),shuffle(aliveN().filter(x=>x!==n&&!mates.includes(x))).slice(0,k)),'지목')}
+   if(role==='doctor'&&!nd.doctor?.[n])job('d',()=>set(R(`night/${nk}/doctor/${n}`),shuffle(aliveN().filter(x=>x!==n))[0]),'구조 선택')}
+ }}
+(async()=>{await login();
+ for(const[p,k]of [['meta','meta'],['students','students'],['private','priv'],['board','board'],['rounds','rounds'],['night','night']])
+  onValue(R(p),s=>{S[k]=s.val()||{};run()});
+ E('auto').onchange=run})();
+</script></body></html>
