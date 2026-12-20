@@ -25,7 +25,7 @@ button.sm{padding:8px 10px;font-size:12px;width:auto;margin:3px 4px 3px 0}button
 .opt i.A{background:var(--A);color:#06222a}.opt i.B{background:var(--B);color:#2a1206}
 .ban{background:linear-gradient(90deg,#7c5cff,#ff4d6d);padding:16px;border-radius:16px;text-align:center;font-weight:900;font-size:19px;margin:10px 0;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{transform:scale(1.03)}}
-.msg{font-size:30px;font-weight:900;text-align:center;line-height:1.45;padding:34px 6px;animation:pop .6s both}@keyframes pop{from{opacity:0;transform:scale(.8)}}
+.msg{font-size:30px;font-weight:900;text-align:center;line-height:1.45;padding:34px 6px}.anim .msg{animation:pop .6s both}@keyframes pop{from{opacity:0;transform:scale(.8)}}
 .fab{position:fixed;right:16px;bottom:16px;width:54px;height:54px;border-radius:50%;padding:0;font-size:24px;background:var(--card);border:1px solid var(--line);margin:0;z-index:5}
 .sheet{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:24px;z-index:9}.sheet .card{width:100%;max-width:380px;text-align:center}
 .flip{perspective:900px;height:270px;margin:14px 0;cursor:pointer}.in{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}.flip.on .in{transform:rotateY(180deg)}
@@ -37,7 +37,7 @@ body{font-family:'Pretendard Variable',Pretendard,system-ui,-apple-system,"Apple
 h2,h4,.title,.msg,.q{letter-spacing:-.03em}
 .ic{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
-.card,.team{animation:up .4s both}.card{background:linear-gradient(180deg,#1a2150,#131937)}
+.anim .card,.anim .team{animation:up .4s both}.card{background:linear-gradient(180deg,#1a2150,#131937)}
 button{background:linear-gradient(135deg,#8b6cff,#6a4cff);box-shadow:0 6px 18px #6a4cff44}
 button.ghost{background:transparent;box-shadow:none}
 button.bA{background:linear-gradient(135deg,#46e3ff,#1fb6d6);box-shadow:0 6px 18px #22d3ee44}
@@ -60,13 +60,14 @@ const eff=()=>S.priv.awakened?'undercover':S.priv.role==='agent'?'player':S.priv
 const alive=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false&&S.students[n].in);
 const col=s=>s==='A'?'A':'B';
 const chip=(n,c='',cur)=>`<span class="chip ${c} ${String(n)===String(S.me)?'me':''} ${cur?'cur':''}">${n}</span>`;
-const grid=(list,k)=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n);return `<button data-t="${n}" class="${i>=0?'on':''}">${n}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
+const grid=(list,k,tk=[])=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n),t=tk.includes(String(n))&&i<0;return `<button data-t="${n}" class="${i>=0?'on':''}" ${t?'disabled':''}>${n}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
 const RI=()=>{const r=S.priv.awakened?'undercover':S.priv.role;if(!r)return null;
  const M={undercover:['#ff4d6d',T.undercover,'정체를 숨기고 플레이어를 속이세요. 밤에는 함께 3명을 지목해요.'],player:['#22d3ee',T.player,'언더커버를 찾아내세요.'],doctor:['#3ddc97',T.doctor,'밤마다 한 명을 구할 수 있어요. (자기 자신 제외)'],agent:['#7c5cff',T.agent,T.agentDesc]};
  const [c,nm,ds]=M[r];return {c,nm,r,ds:S.priv.awakened?'각성했어요! 이제 언더커버로서 플레이어를 속이세요.':ds}};
 const roleBody=(ri,rk)=>`<h2>${ri.nm}</h2><p>${ri.ds}</p>${eff()==='undercover'&&S.priv.mates?.length?`<p class="mu">동료: ${S.priv.mates.map(n=>n+'번'+(S.students[n]?.alive===false?'(사망)':'')).join(', ')}</p>`:''}${eff()==='undercover'&&S.priv.wrong?.[rk]?`<p>이번 문제의 오답: <b>${S.priv.wrong[rk]}</b></p>`:''}`;
-const teams=(mark)=>{const t=S.board.teams;if(!t)return '';
+const teams1=(mark)=>{const t=S.board.teams;if(!t)return '';
  return `<div class="two">${['A','B'].map(s=>`<div class="team ${s}"><h4 style="color:var(--${s})">${s} 진영${mark?`<span class="tag">${s===S.board.answer?'✓ 정답':'✗ 오답'}</span>`:''}</h4>${(t[s]||[]).map(n=>chip(n,s)).join('')||'<span class="mu">-</span>'}</div>`).join('')}</div>`};
+const teams=(mark)=>teams1(mark)+(S.board.teams&&S.board.jury?.length?`<div class="team" style="margin-top:10px"><h4>배심원</h4>${S.board.jury.map(n=>chip(n)).join('')}</div>`:'');
 const spView=()=>{const sp=S.board.sp;if(!sp)return card('<p class="mu">곧 발표자를 호명해요. 잘 들어 보세요</p>');
  const ord=sp.order||[],k=sp.shown||0,shown=ord.slice(0,k),cur=ord[k-1],A=(sp.A||[]).map(String),B=(sp.B||[]).map(String);
  if(!A.length&&!B.length)return card(`<h4>발표 순서</h4>${shown.map(n=>chip(n,'',n===cur)).join('')||'<span class="mu">아직 공개 전이에요</span>'}`);
@@ -98,6 +99,7 @@ function render(){
  else if(ph==='r1_vote'||ph==='r3_vote'){
   if(dead&&!juror)h+=card('<p class="mu">관전 중이에요.</p>');
   else if(rd.votes?.[m])h+=card('<h2>투표 완료 [[check]]</h2><p class="mu">결과 발표를 기다려요.</p>');
+  else if(b.voteClosed)h+=card('<h2>투표 마감</h2><p class="mu">투표가 마감됐어요.</p>');
   else{S.k=b.votes||1;const cand=(b.candidates||[]).map(String).filter(n=>n!==String(m));
    h+=card(`<h2>${ph==='r1_vote'?'오답자 중 ':''}${S.k}명을 지목하세요</h2>${grid(cand,S.k)}<button data-sub="vote" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}}
  else if(ph==='r2_jury'){h+=qv+teams();
@@ -105,15 +107,16 @@ function render(){
  else if(ph.startsWith('night')){
   if(dead)h+=card('<h2>[[moon]] 밤이에요</h2><p class="mu">조용히 기다려 주세요.</p>');
   else if(role==='undercover'?nd.picks?.[m]:role==='doctor'?nd.doctor?.[m]:false)h+=card('<h2>제출 완료 [[check]]</h2><p class="mu">화면을 숨기고 기다려 주세요.</p>');
-  else if(role==='undercover'){S.k=picksPerUndercover(S.meta.ucAlive||3);const mates=(S.priv.mates||[]).map(String);
-   h+=card(`<h2>[[moon]] ${S.k}명 지목</h2><p class="mu">${S.k>1?'누른 순서가 1순위, 2순위예요.':''}</p>${grid(alive().filter(n=>n!==String(m)&&!mates.includes(n)),S.k)}<button data-sub="night" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}
+  else if(role==='undercover'){S.k=picksPerUndercover(S.meta.ucAlive||3);const mates=(S.priv.mates||[]).map(String),taken=mates.flatMap(x=>[...(nd.picks?.[x]||[]),...(nd.draft?.[x]||[])].map(String));
+   h+=card(`<h2>[[moon]] ${S.k}명 지목</h2><p class="mu">${S.k>1?'누른 순서가 1순위, 2순위예요.':''}</p>${grid(alive().filter(n=>n!==String(m)&&!mates.includes(n)),S.k,taken)}<p class="mu">동료가 고른 사람: ${[...new Set(taken)].map(n=>n+'번').join(', ')||'아직 없음'}</p><button data-sub="night" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}
   else if(role==='doctor'){S.k=1;h+=card(`<h2>[[moon]] 누구를 구할까요?</h2><p class="mu">자기 자신은 고를 수 없어요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doc" ${S.sel.length?'':'disabled'}>제출</button>`)}
   else h+=card(`<h2>[[moon]] 밤이에요</h2><p class="mu">추리 메모를 남겨 보세요. (이 기기에만 저장돼요)</p><textarea rows="6" id="memo">${localStorage.memo||''}</textarea>`)}
  else if(ph.endsWith('_execute')||ph.startsWith('morning'))h+=b.msg?`<div class="msg">${b.msg}</div>`:card('<p class="mu">곧 결과를 발표해요...</p>');
  else if(ph==='result')h+=`<div class="msg">${b.result||'결과를 기다려요'}</div>`+(b.finalRoles?card(`<h4>모두의 역할</h4>${Object.entries(b.finalRoles).map(([n,r])=>`<span class="chip">${n}<small style="margin-left:4px;font-weight:400">${r}</small></span>`).join('')}`):'');
  if(ri&&PHASES.indexOf(ph)>PHASES.indexOf('rolesReveal'))h+=`<button class="fab" data-show="1">[[mask:26]]</button>`;
  if(S.show&&ri)h+=`<div class="sheet" data-show="1">${card(roleBody(ri,rk))}</div>`;
- $.innerHTML=hy(h);const mm=document.getElementById('memo');if(mm)mm.oninput=()=>localStorage.memo=mm.value;
+ if(h===S.lastH)return;S.lastH=h;const an=S.animPh!==ph;S.animPh=ph;
+ $.innerHTML=hy(`<div class="${an?'anim':''}">${h}</div>`);const mm=document.getElementById('memo');if(mm)mm.oninput=()=>localStorage.memo=mm.value;
 }
 const err=m=>{S.err=m;render()};
 function sub(){if(S.subbed)return;S.subbed=true;
@@ -135,10 +138,11 @@ $.onclick=async e=>{
  if(d.n){S.first=!(await get(R('codes/'+d.n))).val();S.pick=d.n;S.err='';return render()}
  if(d.back){S.pick=null;return render()}
  if(d.login)return doLogin();
- if(d.t){const i=S.sel.indexOf(d.t);i>=0?S.sel.splice(i,1):S.sel.length<S.k&&S.sel.push(d.t);return render()}
+ if(d.t){if(S.k===1)S.sel=[d.t];else{const i=S.sel.indexOf(d.t);if(i>=0)S.sel.splice(i,1);else if(S.sel.length<S.k)S.sel.push(d.t);else S.sel[S.k-1]=d.t}
+  if(S.meta.phase?.startsWith('night')&&eff()==='undercover')set(R(`night/${S.meta.phase.slice(-1)}/draft/${S.me}`),S.sel);return render()}
  if(d.w){S.wants=d.w;return render()}
  if(d.wsend){await set(R('apply/'+m),S.wants);await set(R('applied/'+m),true);return}
- if(d.c){eff()==='undercover'&&rk==='r1'?await set(R(`rounds/${rk}/choices/${m}`),{side:d.c}):await chooseSide(rk,m,d.c,S.meta.cap||99);return}
+ if(d.c){eff()==='undercover'&&rk==='r1'?await set(R(`rounds/${rk}/choices/${m}`),{side:S.priv.wrong?.r1||d.c}):await chooseSide(rk,m,d.c,S.meta.cap||99);return}
  if(d.sub){const nk=ph.slice(-1);
   if(d.sub==='vote')await set(R(`rounds/${rk}/votes/${m}`),S.sel);
   else if(d.sub==='night')await set(R(`night/${nk}/picks/${m}`),S.sel);

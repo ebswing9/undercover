@@ -42,6 +42,7 @@ button.bA{background:linear-gradient(135deg,#46e3ff,#1fb6d6);box-shadow:0 6px 18
 button.bB{background:linear-gradient(135deg,#ffa27a,#ff7a45);box-shadow:0 6px 18px #ff8a5b44}
 .grid button{box-shadow:none}.face.back{box-shadow:0 0 40px #7c5cff55}
 .n.done{border-color:var(--ok)}.n.done small{color:var(--ok)}
+.rl{display:flex;gap:2vw;flex-wrap:wrap;justify-content:center}.rc{background:var(--card);border:3px solid var(--bad);border-radius:24px;padding:2vh 2.4vw;min-width:14vw;opacity:0;animation:rcin .7s both}.rc b{display:block;font-size:clamp(48px,6vw,96px)}.rc span{font-size:clamp(20px,2.4vw,36px);color:var(--bad);font-weight:800}@keyframes rcin{from{opacity:0;transform:translateY(30px) scale(.8)}to{opacity:1;transform:none}}
 </style></head><body>
 <header><span id="ph"></span><span id="tm"></span></header>
 <main id="main"></main><footer><div class="g" id="g"></div></footer>
@@ -51,12 +52,14 @@ import {login,R,onValue,remaining} from './firebase.js';
 import {hy} from './icons.js';
 const S={meta:{},students:{},board:{},timer:null,q:{},applied:{},seen:{}},E=id=>document.getElementById(id);let last='';
 const chip=(n,c='',cur)=>`<span class="chip ${c} ${cur?'cur':''}">${n}</span>`;
+const resView=r=>{const L=r.list||[];return `<div class="msg">${r.title||'결과'}</div><div class="rl">${L.map((x,i)=>`<div class="rc" style="animation-delay:${.6+i*.8}s"><b>${x.n}</b><span>${x.role||'사망'}</span></div>`).join('')}</div>`+(r.night?(r.saved?'<div class="sub">그러나 한 명은 구조되었습니다</div>':'<div class="sub">아무도 구조되지 못했습니다</div>'):`<div class="sub">언더커버 ${r.u}명 · 플레이어 ${r.p}명 · 지금까지 언더커버 ${r.ucDead}명 검거</div>`)};
 function render(){
  const ph=S.meta.phase||'lobby',rk=ph.slice(0,2),q=S.q[rk],b=S.board;
  document.body.classList.toggle('night',ph.startsWith('night'));
  E('ph').textContent=PHASE_LABEL[ph]||'';
  const qc=(sm,win)=>q?.text?`<div class="q ${sm?'sm':''}">${q.text}</div><div class="ab">${['A','B'].map(s=>`<div class="o ${s} ${win?(b.answer===s?'win':'lose'):''}"><i>${s}</i>${q[s]}</div>`).join('')}</div>`:'';
- const teams=(mark)=>b.teams?`<div class="two">${['A','B'].map(s=>`<div class="team ${s} ${mark&&b.answer&&b.answer!==s?'lose':''}"><h3>${s} 진영${mark&&b.answer?(b.answer===s?' · 정답':' · 오답'):''}</h3>${(b.teams[s]||[]).map(n=>chip(n,s)).join('')||'-'}</div>`).join('')}</div>`:'';
+ const teams1=(mark)=>b.teams?`<div class="two">${['A','B'].map(s=>`<div class="team ${s} ${mark&&b.answer&&b.answer!==s?'lose':''}"><h3>${s} 진영${mark&&b.answer?(b.answer===s?' · 정답':' · 오답'):''}</h3>${(b.teams[s]||[]).map(n=>chip(n,s)).join('')||'-'}</div>`).join('')}</div>`:'';
+ const teams=(mark)=>teams1(mark)+(b.teams&&b.jury?.length?`<div class="team" style="margin-top:2vh;width:100%;max-width:1500px"><h3>배심원</h3>${b.jury.map(n=>chip(n)).join('')}</div>`:'');
  const sp=b.sp,ord=sp?.order||[],k=sp?.shown||0,cur=ord[k-1],shown=ord.slice(0,k),A=(sp?.A||[]).map(String),B=(sp?.B||[]).map(String);
  const side=cur==null?'':A.includes(String(cur))?'A':B.includes(String(cur))?'B':'';
  let m='';
@@ -70,16 +73,17 @@ function render(){
  else if(ph.endsWith('_speak'))m=`<div class="q sm">${q?.text||''}</div><div class="cur" style="${side?`color:var(--${side})`:''}">${cur?`[[mic]] <b style="color:inherit">${cur}번</b>`:'발표자 호명 대기'}</div>`
   +`<div class="two">${[['A',A],['B',B]].map(([s,l])=>`<div class="team ${s}"><h3>${s} 발표자</h3>${shown.filter(n=>l.includes(String(n))).map(n=>chip(n,s,String(n)===String(cur))).join('')||'<span class="sub">-</span>'}</div>`).join('')}</div>`;
  else if(ph==='r1_reveal')m=`<div class="title">정답은 <span style="color:var(--${b.answer==='B'?'B':'A'})">${b.answer||'?'}</span></div>`+qc(true,true)+teams(true);
+ else if((ph==='r1_vote'||ph==='r3_vote')&&b.voteClosed)m='<div class="title">투표 마감!</div><div class="sub">결과를 집계하고 있습니다</div>';
  else if(ph==='r1_vote')m=`<div class="title">투표 시간</div><div class="sub">오답자 중 ${b.votes||2}명을 지목하세요</div><div>${(b.candidates||[]).map(n=>chip(n)).join('')}</div>`;
  else if(ph==='r2_jury')m=qc(true)+teams()+'<div class="sub">[[scale]] 배심원이 판정 중입니다</div>';
  else if(ph==='r3_vote')m='<div class="title">최종 투표</div><div class="sub">가장 수상한 사람을 지목하세요</div>';
- else if(ph.endsWith('_execute')||ph.startsWith('morning'))m=b.msg?`<div class="msg">${b.msg}</div>`:'<div class="title">…</div>';
+ else if(ph.endsWith('_execute')||ph.startsWith('morning'))m=b.res?resView(b.res):b.msg?`<div class="msg">${b.msg}</div>`:'<div class="title">…</div>';
  else if(ph.startsWith('night'))m='<div class="title">[[moon]] 밤이 되었습니다</div><div class="sub">모두 조용히 · 화면을 가려 주세요</div>';
  else if(ph==='result')m=`<div class="msg">${b.result||'…'}</div>`;
  if(m!==last){E('main').innerHTML=hy(m);last=m}
  const ids=Object.keys(S.students).sort((a,c)=>a-c),fin=b.finalRoles;
- E('g').innerHTML=hy(ids.map(n=>{const s=S.students[n],d=s.alive===false;
-  return `<div class="n ${d?'dead':''} ${s.in?'':'off'} ${(ph==='apply'&&S.applied[n])||(ph==='rolesReveal'&&S.seen[n])?'done':''}">${n}<small>${ph==='apply'?(S.applied[n]?'[[check]] 제출':''):ph==='rolesReveal'?(S.seen[n]?'[[check]] 확인':''):fin?fin[n]||'':(d&&s.revealed)||''}</small></div>`}).join(''));
+ const gh=hy(ids.map(n=>{const s=S.students[n],d=s.alive===false;
+  return `<div class="n ${d?'dead':''} ${s.in?'':'off'} ${(ph==='apply'&&S.applied[n])||(ph==='rolesReveal'&&S.seen[n])?'done':''}">${n}<small>${ph==='apply'?(S.applied[n]?'[[check]] 제출':''):ph==='rolesReveal'?(S.seen[n]?'[[check]] 확인':''):fin?fin[n]||'':(d&&s.revealed)||''}</small></div>`}).join(''));if(gh!==S._g){S._g=gh;E('g').innerHTML=gh}
 }
 setInterval(()=>{const t=S.timer,e=E('tm'),r=t?remaining(t):0;e.textContent=t?r:'';e.className=t&&r<=5?'low':''},300);
 (async()=>{await login();
