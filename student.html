@@ -1,70 +1,107 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>게임</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>언더커버</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:auto;padding:14px;max-width:520px;background:#f6f7fb;color:#1a1a2e}
-.card{background:#fff;border-radius:14px;padding:16px;margin:10px 0;box-shadow:0 1px 4px #0002}
-button{font:inherit;padding:14px;border:0;border-radius:12px;background:#4b5bdc;color:#fff;width:100%;margin:6px 0}
-button.o{background:#e5e7f5;color:#222}button.on{background:#ef476f}button:disabled{opacity:.4}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.grid button{padding:12px 0;margin:0}
-.bar{display:flex;justify-content:space-between;font-size:14px}
-.ban{background:#ffd166;padding:14px;border-radius:12px;text-align:center;font-weight:700;margin:10px 0}
-textarea,input{font:inherit;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ccd}
+:root{--bg:#0b1020;--card:#151b36;--line:#252d56;--tx:#e8ecff;--mu:#8b93b8;--pri:#7c5cff;--A:#22d3ee;--B:#ff8a5b;--bad:#ff4d6d;--ok:#3ddc97}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--tx);background:radial-gradient(1000px 500px at 50% -10%,#1d2557,var(--bg));font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+#app{max-width:480px;margin:auto;padding:12px 14px 96px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 8px}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--mu)}.pill b{color:var(--tx)}
+#tm{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:10px 0}
+h2{margin:2px 0 8px;font-size:22px}h4{margin:0 0 4px}.mu{color:var(--mu);font-size:13px;line-height:1.5}
+button{font:inherit;border:0;border-radius:14px;padding:15px;width:100%;margin:6px 0;color:#fff;background:var(--pri);font-weight:700;cursor:pointer;transition:transform .08s}
+button:active{transform:scale(.97)}button:disabled{opacity:.35}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--mu);font-weight:500}
+button.sm{padding:8px 10px;font-size:12px;width:auto;margin:3px 4px 3px 0}button.sm.sel{color:var(--tx);border-color:var(--mu)}
+.bA{background:var(--A);color:#06222a}.bB{background:var(--B);color:#2a1206}.big{font-size:28px;padding:30px 10px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.grid button{padding:13px 0;margin:0;background:#1f2750;font-size:17px}.grid button.on{background:var(--bad)}
+.chip{display:inline-flex;min-width:34px;height:34px;padding:0 4px;align-items:center;justify-content:center;border-radius:12px;background:#1f2750;font-weight:800;margin:3px}
+.chip.A{background:#22d3ee22;color:var(--A)}.chip.B{background:#ff8a5b22;color:var(--B)}.chip.me{outline:2px solid var(--tx)}.chip.cur{background:var(--pri);color:#fff;transform:scale(1.18)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.team{border-radius:16px;padding:10px;border:1px solid var(--line);min-height:70px}
+.team.A{border-color:var(--A)}.team.B{border-color:var(--B)}.tag{font-size:12px;margin-left:4px}
+.opt{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:17px}.opt i{font-style:normal;font-weight:900;width:30px;height:30px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.opt i.A{background:var(--A);color:#06222a}.opt i.B{background:var(--B);color:#2a1206}
+.ban{background:linear-gradient(90deg,#7c5cff,#ff4d6d);padding:16px;border-radius:16px;text-align:center;font-weight:900;font-size:19px;margin:10px 0;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.03)}}
+.msg{font-size:30px;font-weight:900;text-align:center;line-height:1.45;padding:34px 6px;animation:pop .6s both}@keyframes pop{from{opacity:0;transform:scale(.8)}}
+.fab{position:fixed;right:16px;bottom:16px;width:54px;height:54px;border-radius:50%;padding:0;font-size:24px;background:var(--card);border:1px solid var(--line);margin:0;z-index:5}
+.sheet{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:24px;z-index:9}.sheet .card{width:100%;max-width:380px;text-align:center}
+.flip{perspective:900px;height:270px;margin:14px 0;cursor:pointer}.in{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}.flip.on .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px}
+.front{background:linear-gradient(135deg,#252d5e,#141a38);border:1px dashed var(--mu);color:var(--mu);font-size:18px}.back{transform:rotateY(180deg);background:#10152e;border:2px solid}
+textarea,input{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0f1530;color:var(--tx);margin:4px 0}
+.nightbg{background:#050814}
 </style></head><body><div id="app">연결 중...</div>
 <script type="module">
 import {TERMS as T} from './terms.js';
-import {login,R,get,set,update,push,onValue,chooseSide,remaining,GAME} from './firebase.js';
-import {playerCap,picksPerUndercover} from './logic.js';
-const $=document.getElementById('app');
-const S={meta:{},students:{},board:{},timer:null,rounds:{},priv:{},me:null,ready:false,auth:false,pick:null,first:false,err:'',sel:[],selPh:'',k:1,show:false,claim:false,wants:localStorage.wants||null};
+import {PHASES} from './phases.js';
+import {R,get,set,update,onValue,chooseSide,remaining,GAME} from './firebase.js';
+import {picksPerUndercover} from './logic.js';
+const $=document.getElementById('app'),card=h=>`<div class="card">${h}</div>`;
+const S={meta:{},students:{},board:{},timer:null,rounds:{},night:{},priv:{},me:null,ready:false,auth:false,pick:null,first:false,err:'',sel:[],selPh:'',k:1,show:false,flip:false,wants:null,wsent:null,subbed:false};
 const joined=()=>S.auth&&S.me&&S.students[S.me];
 const eff=()=>S.priv.awakened?'undercover':S.priv.role==='agent'?'player':S.priv.role;
-const sent=p=>localStorage['sent_'+p],card=h=>`<div class="card">${h}</div>`;
-const alive=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false);
-const grid=(list,k)=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n);return `<button data-t="${n}" class="${i>=0?'on':'o'}">${n}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
+const alive=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false&&S.students[n].in);
+const col=s=>s==='A'?'A':'B';
+const chip=(n,c='',cur)=>`<span class="chip ${c} ${String(n)===String(S.me)?'me':''} ${cur?'cur':''}">${n}</span>`;
+const grid=(list,k)=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n);return `<button data-t="${n}" class="${i>=0?'on':''}">${n}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
+const RI=()=>{const r=S.priv.awakened?'undercover':S.priv.role;if(!r)return null;
+ const M={undercover:['#ff4d6d',T.undercover,'정체를 숨기고 플레이어를 속이세요. 밤에는 함께 3명을 지목해요.'],player:['#22d3ee',T.player,'언더커버를 찾아내세요.'],doctor:['#3ddc97',T.doctor,'밤마다 한 명을 구할 수 있어요. (자기 자신 제외)'],agent:['#7c5cff',T.agent,T.agentDesc]};
+ const [c,nm,ds]=M[r];return {c,nm,r,ds:S.priv.awakened?'각성했어요! 이제 언더커버로서 플레이어를 속이세요.':ds}};
+const roleBody=(ri,rk)=>`<h2 style="color:${ri.c}">${ri.nm}</h2><p>${ri.ds}</p>${eff()==='undercover'&&S.priv.mates?.length?`<p class="mu">동료: ${S.priv.mates.map(n=>n+'번'+(S.students[n]?.alive===false?'(사망)':'')).join(', ')}</p>`:''}${eff()==='undercover'&&S.priv.wrong?.[rk]?`<p>이번 문제의 오답: <b>${S.priv.wrong[rk]}</b></p>`:''}`;
+const teams=(mark)=>{const t=S.board.teams;if(!t)return '';
+ return `<div class="two">${['A','B'].map(s=>`<div class="team ${s}"><h4 style="color:var(--${s})">${s} 진영${mark?`<span class="tag">${s===S.board.answer?'✓ 정답':'✗ 오답'}</span>`:''}</h4>${(t[s]||[]).map(n=>chip(n,s)).join('')||'<span class="mu">-</span>'}</div>`).join('')}</div>`};
+const spView=()=>{const sp=S.board.sp;if(!sp)return card('<p class="mu">곧 발표자를 호명해요. 잘 들어 보세요 👂</p>');
+ const ord=sp.order||[],k=sp.shown||0,shown=ord.slice(0,k),cur=ord[k-1],A=(sp.A||[]).map(String),B=(sp.B||[]).map(String);
+ if(!A.length&&!B.length)return card(`<h4>발표 순서</h4>${shown.map(n=>chip(n,'',n===cur)).join('')||'<span class="mu">아직 공개 전이에요</span>'}`);
+ return `<div class="two">${[['A',A],['B',B]].map(([s,l])=>`<div class="team ${s}"><h4 style="color:var(--${s})">${s} 발표자</h4>${shown.filter(n=>l.includes(String(n))).map(n=>chip(n,s,n===cur)).join('')||'<span class="mu">-</span>'}</div>`).join('')}</div>`};
 
 function render(){
  if(!S.ready||['TEXTAREA','INPUT'].includes(document.activeElement?.tagName))return;
- if(!joined()){
-  const ex=Object.keys(S.students).sort((a,b)=>a-b);
-  if(!S.pick){$.innerHTML=card(`<h2>내 번호를 선택하세요</h2>${ex.length?`<div class="grid">${ex.map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>`:'<p>아직 명단이 없어요. 선생님께 문의하세요.</p>'}`);return}
-  $.innerHTML=card(`<h2>${S.pick}번</h2>${S.first?'<p>처음이에요! 사용할 <b>숫자 4자리</b>를 정하세요. 잊지 마세요.</p><input id="c1" type="tel" maxlength="4" placeholder="숫자 4자리"><input id="c2" type="tel" maxlength="4" placeholder="한 번 더 입력" style="margin-top:6px">':'<p>내 숫자 4자리를 입력하세요.</p><input id="c1" type="tel" maxlength="4" placeholder="숫자 4자리">'}${S.err?`<p style="color:#ef476f">${S.err}</p>`:''}<button data-login="1">입장</button><button class="o" data-back="1">다른 번호</button>`);return}
- const m=S.me,st=S.students[m],ph=S.meta.phase||'lobby',rk=ph.startsWith('r1')?'r1':ph.startsWith('r2')?'r2':ph.startsWith('r3')?'r3':null;
- const R_=S.rounds[rk]||{},dead=st.alive===false,juror=dead&&st.juror,role=eff();
- if(S.selPh!==ph){S.sel=[];S.selPh=ph}
- let h=`<div class="bar"><b>${m}번</b><span>${dead?(juror?T.jury:'관전'):'생존'}</span><span id="tm"></span></div>`;
- if(S.priv.role&&ph!=='lobby'&&ph!=='apply'){
-  const nm={undercover:T.undercover,player:T.player,doctor:T.doctor,agent:T.agent}[S.priv.awakened?'undercover':S.priv.role];
-  h+=card(`<button class="o" data-show="1">내 역할 ${S.show?'가리기':'보기'}</button>${S.show?`<h2>${nm}</h2>${S.priv.role==='agent'&&!S.priv.awakened?`<p>${T.agentDesc}</p>`:''}${role==='undercover'&&S.priv.mates?.length?`<p>동료: ${S.priv.mates.map(n=>n+'번'+(S.students[n]?.alive===false?'(사망)':'')).join(', ')}</p>`:''}${role==='undercover'&&S.priv.wrong?.[rk]?`<p>이번 문제의 오답: <b>${S.priv.wrong[rk]}</b></p>`:''}`:''}`)}
- const sp=S.board.speakers||[];
- if(sp.includes(+m)||sp.includes(String(m)))h+=`<div class="ban">🎤 발표자입니다! 앞으로 나와 주세요</div>`;
- const q=R_.q,qv=q?card(`<h3>${q.text}</h3><p>A. ${q.A}</p><p>B. ${q.B}</p>`):'';
- if(ph==='lobby')h+=card('입장 완료! 선생님이 시작할 때까지 기다려 주세요.');
- else if(ph==='apply')h+=card(`<h3>역할 신청</h3><button data-w="U" class="${S.wants==='U'?'on':'o'}">${T.undercover} 희망</button><button data-w="P" class="${S.wants==='P'?'on':'o'}">${T.player} 희망</button><small>신청 인원은 공개되지 않아요. 결과는 랜덤일 수 있어요.</small>`);
- else if(ph.endsWith('_question'))h+=qv;
- else if(ph.endsWith('_choose')){h+=qv;const c=R_.choices?.[m];
-  h+=dead?card('관전 중이에요.'):c?card(`선택 완료: <b>${c.side}</b>`):card(`<button data-c="A">A</button><button data-c="B">B</button>`)}
- else if(ph==='r1_reveal'){const c=R_.choices?.[m];h+=card(`정답: <b>${S.board.answer||'?'}</b><br>내 선택: ${c?.side||'-'}`)}
+ if(!joined()){const ex=Object.keys(S.students).sort((a,b)=>a-b);
+  if(!S.pick){$.innerHTML=card(`<h2>내 번호를 선택하세요</h2>${ex.length?`<div class="grid">${ex.map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>`:'<p class="mu">아직 명단이 없어요. 선생님께 문의하세요.</p>'}`);return}
+  $.innerHTML=card(`<h2>${S.pick}번</h2>${S.first?'<p class="mu">처음이에요! 사용할 <b>숫자 4자리</b>를 정하세요. 잊지 마세요.</p><input id="c1" type="tel" maxlength="4" placeholder="숫자 4자리"><input id="c2" type="tel" maxlength="4" placeholder="한 번 더 입력">':'<p class="mu">내 숫자 4자리를 입력하세요.</p><input id="c1" type="tel" maxlength="4" placeholder="숫자 4자리">'}${S.err?`<p style="color:var(--bad)">${S.err}</p>`:''}<button data-login="1">입장</button><button class="ghost" data-back="1">다른 번호</button>`);return}
+ const m=S.me,st=S.students[m],ph=S.meta.phase||'lobby',rk=ph.slice(0,2),rd=S.rounds[rk]||{},b=S.board,
+  dead=st.alive===false,juror=dead&&st.juror,role=eff(),ri=RI(),q=rd.q,nk=ph.slice(-1),nd=S.night[nk]||{};
+ if(S.selPh!==ph){S.sel=[];S.selPh=ph;S.flip=false}
+ document.body.classList.toggle('nightbg',ph.startsWith('night'));
+ const qv=q?.text?card(`<h4>${q.text}</h4><div class="opt"><i class="A">A</i>${q.A}</div><div class="opt"><i class="B">B</i>${q.B}</div>`):'';
+ const wrongHint=role==='undercover'&&ph.endsWith('_choose')&&S.priv.wrong?.[rk]?`<span class="pill">🤫 오답 <b>${S.priv.wrong[rk]}</b></span>`:'';
+ let h=`<div class="top"><span class="pill"><b>${m}번</b> · ${dead?(juror?T.jury:'관전'):'생존'}</span>${wrongHint}<span id="tm"></span></div>`;
+ if(ph.endsWith('_speak')&&(b.speakers||[]).map(String).includes(String(m)))h+=`<div class="ban">🎤 발표자예요! 앞으로 나와 주세요</div>`;
+ if(ph==='lobby')h+=card('<h2>입장 완료 👍</h2><p class="mu">선생님이 시작할 때까지 잠시 기다려 주세요.</p>');
+ else if(ph==='apply')h+=card(`<p class="mu">희망 역할 (조용히 선택하세요 · 확정은 선생님이 해요)</p><button class="ghost sm ${S.wants==='U'?'sel':''}" data-w="U">${T.undercover} 희망</button><button class="ghost sm ${S.wants==='P'?'sel':''}" data-w="P">${T.player} 희망</button><button class="ghost sm" data-wsend="1" ${S.wants&&S.wants!==S.wsent?'':'disabled'}>제출</button><p class="mu">${S.wsent?'제출됨 ✓':'아직 제출 전'}</p>`);
+ else if(ph==='rolesReveal')h+=ri?`<p class="mu" style="text-align:center">카드를 눌러 역할을 확인하세요. 다른 사람이 보지 못하게!</p><div class="flip ${S.flip?'on':''}" data-flip="1"><div class="in"><div class="face front">🎭<br>눌러서 확인</div><div class="face back" style="border-color:${ri.c}">${roleBody(ri,'r1')}</div></div></div><p class="mu" style="text-align:center">확인했다면 다시 눌러 가려 주세요. 이후엔 오른쪽 아래 🎭 버튼으로 볼 수 있어요.</p>`:card('<p class="mu">역할을 받는 중이에요...</p>');
+ else if(ph.endsWith('_choose')){h+=qv;const c=rd.choices?.[m];
+  h+=dead?card('<p class="mu">관전 중이에요. 결과를 지켜보세요.</p>'):c?card(`<h2>선택 완료 <span style="color:var(--${col(c.side)})">${c.side}</span></h2><p class="mu">선택 인원은 모두가 끝난 뒤에 공개돼요.</p>`):`<button class="big bA" data-c="A">A</button><button class="big bB" data-c="B">B</button>`}
+ else if(ph==='r2_huddle')h+=qv+teams()+card('<p class="mu">같은 진영끼리 작전타임! 발표자가 누가 될지 몰라요.</p>');
+ else if(ph.endsWith('_speak'))h+=(rk==='r3'?'':qv+teams())+spView();
+ else if(ph==='r1_reveal')h+=card(`<h2>정답은 <span style="color:var(--${col(b.answer)})">${b.answer||'?'}</span></h2><p class="mu">내 선택: ${rd.choices?.[m]?.side||'-'}</p>`)+teams(true);
  else if(ph==='r1_vote'||ph==='r3_vote'){
-  if(dead&&!juror)h+=card('관전 중이에요.');
-  else if(sent(ph))h+=card('투표 완료!');
-  else{S.k=S.board.votes||1;const cand=(S.board.candidates||[]).map(String).filter(n=>n!==String(m));
-   h+=card(`<h3>${S.k}명을 지목하세요</h3>${grid(cand,S.k)}<button data-sub="vote" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}}
- else if(ph==='r2_jury'){h+=qv;
-  if(!juror)h+=card('배심원이 판정 중이에요.');
-  else h+=card(`<h3>배심원</h3><input id="jq" placeholder="발표자에게 질문"><button class="o" data-jq="1">질문 보내기</button>
-   ${sent(ph)?'<p>판정 완료!</p>':'<p>어느 진영이 더 설득력 있었나요?</p><button data-vd="A">A 진영</button><button data-vd="B">B 진영</button>'}`)}
- else if(ph.startsWith('night')){const nk=ph.slice(-1);
-  if(dead)h+=card('밤이에요. 조용히 기다려 주세요.');
-  else if(sent(ph))h+=card('제출 완료! 화면을 숨기고 기다리세요.');
+  if(dead&&!juror)h+=card('<p class="mu">관전 중이에요.</p>');
+  else if(rd.votes?.[m])h+=card('<h2>투표 완료 ✅</h2><p class="mu">결과 발표를 기다려요.</p>');
+  else{S.k=b.votes||1;const cand=(b.candidates||[]).map(String).filter(n=>n!==String(m));
+   h+=card(`<h2>${ph==='r1_vote'?'오답자 중 ':''}${S.k}명을 지목하세요</h2>${grid(cand,S.k)}<button data-sub="vote" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}}
+ else if(ph==='r2_jury'){h+=qv+teams();
+  h+=!juror?card('<p class="mu">배심원이 어느 진영이 이겼는지 판정하고 있어요. ⚖️</p>'):rd.verdict?.[m]?card('<h2>판정 완료 ✅</h2>'):card(`<h2>⚖️ 어느 진영이 더 설득력 있었나요?</h2><button class="bA" data-vd="A">A 진영</button><button class="bB" data-vd="B">B 진영</button>`)}
+ else if(ph.startsWith('night')){
+  if(dead)h+=card('<h2>🌙 밤이에요</h2><p class="mu">조용히 기다려 주세요.</p>');
+  else if(role==='undercover'?nd.picks?.[m]:role==='doctor'?nd.doctor?.[m]:false)h+=card('<h2>제출 완료 ✅</h2><p class="mu">화면을 숨기고 기다려 주세요.</p>');
   else if(role==='undercover'){S.k=picksPerUndercover(S.meta.ucAlive||3);const mates=(S.priv.mates||[]).map(String);
-   h+=card(`<h3>지목: ${S.k}명 (순서대로 1순위부터)</h3>${grid(alive().filter(n=>n!==String(m)&&!mates.includes(n)),S.k)}<button data-sub="night" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}
-  else if(role==='doctor'){S.k=1;h+=card(`<h3>구조할 사람 (자기 자신 불가)</h3>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doc" ${S.sel.length?'':'disabled'}>제출</button>`)}
-  else h+=card(`<h3>추리 메모</h3><textarea rows="6" id="memo">${localStorage.memo||''}</textarea>`)}
- else h+=card(S.board.result||S.board.msg||'진행 중이에요.');
+   h+=card(`<h2>🌙 ${S.k}명 지목</h2><p class="mu">${S.k>1?'누른 순서가 1순위, 2순위예요.':''}</p>${grid(alive().filter(n=>n!==String(m)&&!mates.includes(n)),S.k)}<button data-sub="night" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}
+  else if(role==='doctor'){S.k=1;h+=card(`<h2>🌙 누구를 구할까요?</h2><p class="mu">자기 자신은 고를 수 없어요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doc" ${S.sel.length?'':'disabled'}>제출</button>`)}
+  else h+=card(`<h2>🌙 밤이에요</h2><p class="mu">추리 메모를 남겨 보세요. (이 기기에만 저장돼요)</p><textarea rows="6" id="memo">${localStorage.memo||''}</textarea>`)}
+ else if(ph.endsWith('_execute')||ph.startsWith('morning'))h+=b.msg?`<div class="msg">${b.msg}</div>`:card('<p class="mu">곧 결과를 발표해요...</p>');
+ else if(ph==='result')h+=`<div class="msg">${b.result||'결과를 기다려요'}</div>`+(b.finalRoles?card(`<h4>모두의 역할</h4>${Object.entries(b.finalRoles).map(([n,r])=>`<span class="chip">${n}<small style="margin-left:4px;font-weight:400">${r}</small></span>`).join('')}`):'');
+ if(ri&&PHASES.indexOf(ph)>PHASES.indexOf('rolesReveal'))h+=`<button class="fab" data-show="1">🎭</button>`;
+ if(S.show&&ri)h+=`<div class="sheet" data-show="1">${card(roleBody(ri,rk))}</div>`;
  $.innerHTML=h;const mm=document.getElementById('memo');if(mm)mm.oninput=()=>localStorage.memo=mm.value;
 }
 const err=m=>{S.err=m;render()};
-function sub(){if(S.subbed)return;S.subbed=true;onValue(R('private/'+S.me),s=>{S.priv=s.val()||{};render()})}
+function sub(){if(S.subbed)return;S.subbed=true;
+ onValue(R('private/'+S.me),s=>{S.priv=s.val()||{};render()});
+ onValue(R('apply/'+S.me),s=>{S.wsent=s.val();if(!S.wants)S.wants=S.wsent;render()})}
 async function enter(n,c){S.me=n;S.auth=true;localStorage['num_'+GAME]=n;localStorage['code_'+GAME]=c;await update(R('students/'+n),{in:true});sub();render()}
 async function doLogin(){const n=S.pick,c=document.getElementById('c1').value.trim();
  if(!/^\d{4}$/.test(c))return err('숫자 4자리를 입력하세요');
@@ -73,29 +110,27 @@ async function doLogin(){const n=S.pick,c=document.getElementById('c1').value.tr
   if(c!==document.getElementById('c2').value.trim())return err('두 번 입력한 숫자가 달라요');await set(R('codes/'+n),c)}
  else if(cur!==c)return err('숫자가 달라요');
  S.err='';enter(n,c)}
-$.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,ph=S.meta.phase,rk=ph?.slice(0,2),m=S.me;
+$.onclick=async e=>{
+ const f=e.target.closest('[data-flip]');if(f){S.flip=!S.flip;f.classList.toggle('on');return}
+ const sh=e.target.closest('[data-show]');if(sh){S.show=!S.show;return render()}
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset,ph=S.meta.phase,rk=ph?.slice(0,2),m=S.me;
  if(d.n){S.first=!(await get(R('codes/'+d.n))).val();S.pick=d.n;S.err='';return render()}
  if(d.back){S.pick=null;return render()}
  if(d.login)return doLogin();
- if(d.show){S.show=!S.show;return render()}
  if(d.t){const i=S.sel.indexOf(d.t);i>=0?S.sel.splice(i,1):S.sel.length<S.k&&S.sel.push(d.t);return render()}
- if(d.w){S.wants=d.w;localStorage.wants=d.w;await set(R('apply/'+m),d.w);return render()}
- if(d.c){const cap=playerCap(S.meta.total||28,S.meta.settings?.['cap'+rk[1]]??(rk==='r1'?.6:.5));
-  eff()==='undercover'?await set(R(`rounds/${rk}/choices/${m}`),{side:d.c}):await chooseSide(rk,m,d.c,cap);return}
+ if(d.w){S.wants=d.w;return render()}
+ if(d.wsend){await set(R('apply/'+m),S.wants);return}
+ if(d.c){eff()==='undercover'&&rk==='r1'?await set(R(`rounds/${rk}/choices/${m}`),{side:d.c}):await chooseSide(rk,m,d.c,S.meta.cap||99);return}
  if(d.sub){const nk=ph.slice(-1);
   if(d.sub==='vote')await set(R(`rounds/${rk}/votes/${m}`),S.sel);
   else if(d.sub==='night')await set(R(`night/${nk}/picks/${m}`),S.sel);
-  else await set(R(`night/${nk}/doctor/${m}`),S.sel[0]);
-  localStorage['sent_'+ph]=1;return render()}
- if(d.jq){const i=document.getElementById('jq');if(i.value.trim()){await push(R('rounds/r2/jq'),{from:m,text:i.value.trim()});i.value=''}return}
- if(d.vd){await set(R('rounds/r2/verdict/'+m),d.vd);localStorage['sent_'+ph]=1;render()}};
+  else await set(R(`night/${nk}/doctor/${m}`),S.sel[0]);return}
+ if(d.vd){await set(R('rounds/r2/verdict/'+m),d.vd)}};
 (async()=>{
- for(const[p,k]of [['meta','meta'],['students','students'],['board','board'],['timer','timer'],['rounds','rounds']])
-  onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});
-   if(k==='meta'&&['lobby','apply'].includes(S.meta.phase))Object.keys(localStorage).filter(x=>x.startsWith('sent_')).forEach(x=>localStorage.removeItem(x));
-   render()});
+ for(const[p,k]of [['meta','meta'],['students','students'],['board','board'],['timer','timer'],['rounds','rounds'],['night','night']])
+  onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});render()});
  S.ready=true;
  const n=localStorage['num_'+GAME],c=localStorage['code_'+GAME];
  if(n&&(await get(R('codes/'+n))).val()===c)await enter(n,c);else render();
- setInterval(()=>{const e=document.getElementById('tm');if(e)e.textContent=S.timer?remaining(S.timer)+'초':''},500)})();
+ setInterval(()=>{const e=document.getElementById('tm');if(e)e.textContent=S.timer?remaining(S.timer):''},500)})();
 </script></body></html>
