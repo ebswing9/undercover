@@ -1,0 +1,27 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>연결 점검</title>
+<style>body{font-family:system-ui,sans-serif;max-width:620px;margin:auto;padding:14px;font-size:15px;line-height:1.6}
+.r{background:#fff;border-radius:10px;padding:10px 14px;margin:8px 0;box-shadow:0 1px 4px #0002}.h{color:#667;font-size:13px}</style></head>
+<body><h2>연결 점검</h2><div id="o">점검 중... (최대 20초)</div>
+<script type="module">
+const o=document.getElementById('o');o.innerHTML='';
+const add=(ok,t,h='')=>o.innerHTML+=`<div class="r">${ok?'✅':'❌'} ${t}${h?`<div class="h">${h}</div>`:''}</div>`;
+const T=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('시간 초과')),ms))]);
+add(true,'이 페이지 주소: '+location.href, location.protocol==='file:'?'⚠ 파일을 더블클릭해서 연 것 같아요. github.io 주소로 열어야 해요.':'');
+for(const f of ['firebase.js','logic.js','phases.js','terms.js','student.html','adm.html','board.html']){
+ try{const r=await fetch('./'+f+'?'+Date.now());add(r.ok,f+' 파일 '+(r.ok?'있음':'없음 (HTTP '+r.status+')'),r.ok?'':'같은 폴더에 올라가 있는지, 파일 이름이 정확한지 확인하세요.')}
+ catch(e){add(false,f+' 불러오기 실패',e.message)}}
+let txt='';try{txt=await (await fetch('./firebase.js?'+Date.now())).text()}catch(e){}
+const url=(txt.match(/databaseURL:\s*'([^']*)'/)||[])[1]||'',key=(txt.match(/apiKey:\s*'([^']*)'/)||[])[1]||'';
+if(/YOUR_/.test(txt))add(false,'firebase.js 설정값이 아직 예시 그대로예요','YOUR_ 로 시작하는 글자가 남아 있어요. Firebase 콘솔의 설정값으로 바꿔서 다시 올리세요.');
+else add(true,'설정값 입력됨','databaseURL: '+url);
+if(url&&!/^https:\/\/.+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(url))add(false,'databaseURL 모양이 이상해요','콘솔 > Realtime Database 화면 맨 위의 주소를 그대로 복사해야 해요. (지역에 따라 .firebasedatabase.app 로 끝나요)');
+let F;try{F=await import('./firebase.js');add(true,'firebase.js 불러오기 성공')}catch(e){add(false,'firebase.js 불러오기 실패',e.message+' — 다른 .js 파일이 빠졌을 수도 있어요.')}
+if(F){
+ try{const c=await T(new Promise(res=>F.onValue(F.G('.info/connected'),s=>s.val()&&res(true))),8000);add(true,'Firebase 서버에 연결됨')}
+ catch(e){add(false,'Firebase 서버에 연결 안 됨 (8초 대기)','databaseURL이 틀렸거나, Realtime Database를 아직 만들지 않았을 가능성이 커요. 콘솔 > 빌드 > Realtime Database에서 "데이터베이스 만들기"가 끝났는지 확인하세요.')}
+ try{await T(F.set(F.G('check/ping'),Date.now()),8000);add(true,'쓰기 성공');
+  const v=await T(F.get(F.G('check/ping')),8000);add(!!v.val(),'읽기 '+(v.val()?'성공':'실패'));await F.set(F.G('check/ping'),null)}
+ catch(e){add(false,'쓰기/읽기 실패: '+e.message,'Realtime Database > 규칙 탭에서 ".read": true, ".write": true 로 바꾸고 "게시"를 눌렀는지 확인하세요. (잠금 모드로 만들면 막혀 있어요)')}}
+o.innerHTML+='<div class="r">점검 끝. 위에서 ❌가 나온 첫 번째 줄이 원인이에요. 화면 캡처해서 보내주세요.</div>';
+</script></body></html>
