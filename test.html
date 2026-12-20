@@ -8,8 +8,11 @@ button.r{background:#ef476f}button:disabled{opacity:.4}input,select{font:inherit
 .w{background:#ffd166;padding:10px;border-radius:8px;font-weight:700}#log{font-size:12px;color:#556;line-height:1.5}
 </style></head><body>
 <h2>가상 학생 테스트</h2><div class="c" id="top"></div>
-<div class="c">가상 학생 <input id="cnt" type="number" value="28" style="width:60px">명 (+직접 체험용 빈 번호 2개)
- <button id="mk">생성</button> <button class="r" id="rs">테스트 데이터 전체 삭제</button><br>
+<div class="c"><b>① 명단 만들기</b> (실제 수업에서는 관리자 화면에 이름을 붙여넣는 단계)<br>
+ 학생 수 <input id="cnt" type="number" value="28" style="width:60px">명 <button id="mk">가짜 명단 만들기</button>
+ <small>관리자 화면에서 직접 붙여넣었다면 건너뛰세요.</small><br>
+ <b>② 가상 학생 입장</b> 직접 체험용으로 남길 번호 <input id="keep" type="number" value="2" style="width:50px">개 (맨 뒤 번호부터)
+ <button id="en">가상 학생 입장시키기</button> <button class="r" id="rs">테스트 데이터 전체 삭제</button><br>
  <label><input type="checkbox" id="auto" checked> 자동 반응</label> · 반응 지연 최대
  <select id="dl"><option value="800">0.8초</option><option value="3000" selected>3초</option><option value="8000">8초</option></select></div>
 <div class="c" id="st"></div><div class="c"><b>최근 행동</b><div id="log"></div></div>
@@ -21,14 +24,19 @@ const S={meta:{},students:{},priv:{},board:{},rounds:{},night:{}},busy=new Set()
 const q=location.search.replace(/g=[^&]*/,'').replace(/^\?&?/,'');
 E('top').innerHTML=(ok?`게임 이름: <b>${GAME}</b>`:`<div class="w">⚠ 주소 끝에 <b>?g=test</b>를 붙여서 여세요. (현재 '${GAME}'는 실제 수업 데이터일 수 있어 막아 두었어요)</div>`)
  +`<br>열기: <a href="adm.html?g=${GAME}" target="_blank">관리자</a> · <a href="board.html?g=${GAME}" target="_blank">칠판</a> · <a href="student.html?g=${GAME}" target="_blank">학생(직접 체험)</a>`;
-E('mk').disabled=E('rs').disabled=!ok;
+E('mk').disabled=E('en').disabled=E('rs').disabled=!ok;
 const log=t=>{logs.unshift(new Date().toLocaleTimeString()+' '+t);logs.length=14;E('log').innerHTML=logs.join('<br>')};
 const bots=()=>Object.keys(S.students).filter(n=>S.students[n].bot);
 const aliveN=()=>Object.keys(S.students).filter(n=>S.students[n].in&&S.students[n].alive!==false);
 
 E('mk').onclick=async()=>{const N=+E('cnt').value,up={};
- for(let i=1;i<=N+2;i++){up['students/'+i]=i<=N?{bot:true,in:true,alive:true}:{alive:true,in:false};if(i<=N)up['apply/'+i]=Math.random()<.2?'U':'P'}
- await update(R(''),up);await update(R('meta'),{total:N});log(`가상 학생 ${N}명 생성`)};
+ for(let i=1;i<=N;i++){up['roster/'+i]='가상'+i;if(!S.students[i])up['students/'+i]={alive:true,in:false}}
+ await update(R(''),up);log(`가짜 명단 ${N}명 만듦`)};
+E('en').onclick=async()=>{const ids=Object.keys(S.students).sort((a,b)=>a-b),keep=+E('keep').value,up={};
+ if(!ids.length)return alert('명단이 없어요. ①을 먼저 하거나 관리자 화면에서 명단을 저장하세요.');
+ const bots=ids.slice(0,Math.max(0,ids.length-keep));
+ bots.forEach(n=>{up[`students/${n}/in`]=true;up[`students/${n}/bot`]=true;up['apply/'+n]=Math.random()<.2?'U':'P';up['codes/'+n]=String(1000+Math.floor(Math.random()*9000))});
+ await update(R(''),up);log(`가상 학생 ${bots.length}명 입장 (직접 체험용 ${ids.length-bots.length}개 남김)`)};
 E('rs').onclick=async()=>{if(confirm(`'${GAME}'의 모든 데이터를 삭제할까요?`)){await set(R(''),null);log('초기화 완료')}};
 
 function run(){
