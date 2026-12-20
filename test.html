@@ -8,7 +8,7 @@ button.r{background:#ef476f}button:disabled{opacity:.4}input,select{font:inherit
 .w{background:#ffd166;padding:10px;border-radius:8px;font-weight:700}#log{font-size:12px;color:#556;line-height:1.5}
 </style></head><body>
 <h2>가상 학생 테스트</h2><div class="c" id="top"></div>
-<div class="c">가상 학생 <input id="cnt" type="number" value="28" style="width:60px">명
+<div class="c">가상 학생 <input id="cnt" type="number" value="28" style="width:60px">명 (+직접 체험용 빈 번호 2개)
  <button id="mk">생성</button> <button class="r" id="rs">테스트 데이터 전체 삭제</button><br>
  <label><input type="checkbox" id="auto" checked> 자동 반응</label> · 반응 지연 최대
  <select id="dl"><option value="800">0.8초</option><option value="3000" selected>3초</option><option value="8000">8초</option></select></div>
@@ -23,11 +23,11 @@ E('top').innerHTML=(ok?`게임 이름: <b>${GAME}</b>`:`<div class="w">⚠ 주�
  +`<br>열기: <a href="adm.html?g=${GAME}" target="_blank">관리자</a> · <a href="board.html?g=${GAME}" target="_blank">칠판</a> · <a href="student.html?g=${GAME}" target="_blank">학생(직접 체험)</a>`;
 E('mk').disabled=E('rs').disabled=!ok;
 const log=t=>{logs.unshift(new Date().toLocaleTimeString()+' '+t);logs.length=14;E('log').innerHTML=logs.join('<br>')};
-const bots=()=>Object.keys(S.students).filter(n=>S.students[n].uid==='bot'+n);
+const bots=()=>Object.keys(S.students).filter(n=>S.students[n].bot);
 const aliveN=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false);
 
 E('mk').onclick=async()=>{const N=+E('cnt').value,up={};
- for(let i=1;i<=N;i++){up['students/'+i]={uid:'bot'+i,alive:true};up['apply/'+i]=Math.random()<.2?'U':'P'}
+ for(let i=1;i<=N+2;i++){up['students/'+i]=i<=N?{bot:true,in:true,alive:true}:{alive:true,in:false};if(i<=N)up['apply/'+i]=Math.random()<.2?'U':'P'}
  await update(R(''),up);await update(R('meta'),{total:N});log(`가상 학생 ${N}명 생성`)};
 E('rs').onclick=async()=>{if(confirm(`'${GAME}'의 모든 데이터를 삭제할까요?`)){await set(R(''),null);log('초기화 완료')}};
 
@@ -36,7 +36,7 @@ function run(){
  E('st').innerHTML=`단계: <b>${ph}</b> · 가상 학생 ${bots().length}명 · 생존 ${aliveN().length}명 · 생존 언더커버 ${S.meta.ucAlive??'-'}`;
  if(!E('auto').checked||!ok)return;
  for(const n of bots()){
-  const st=S.students[n],alive=st.alive!==false,juror=!alive&&st.juror,pv=S.priv['bot'+n]||{};
+  const st=S.students[n],alive=st.alive!==false,juror=!alive&&st.juror,pv=S.priv[n]||{};
   if(!pv.role)continue;
   const role=pv.awakened?'undercover':pv.role==='agent'?'player':pv.role;
   const job=(key,fn,msg)=>{const k=ph+key+n;if(busy.has(k))return;busy.add(k);

@@ -48,7 +48,7 @@ function render(){
  else if(ph.startsWith('night'))m='<div class="big">🌙 밤이 되었습니다</div><div class="mid">모두 조용히, 화면을 숨기세요</div>';
  else if(ph==='result')m=`<div class="big">${b.result||'…'}</div>`;
  if(m!==last){E('main').innerHTML=m;last=m}
- const ids=Object.keys(S.students).filter(n=>S.students[n].uid).sort((a,b)=>a-b),fin=b.finalRoles;
+ const ids=Object.keys(S.students).filter(n=>S.students[n].in).sort((a,b)=>a-b),fin=b.finalRoles;
  E('g').innerHTML=ids.map(n=>{const s=S.students[n],d=s.alive===false;
   return `<div class="n ${d?'dead':''}">${n}<small>${fin?fin[n]:(d&&s.revealed)||''}</small></div>`}).join('');
 }

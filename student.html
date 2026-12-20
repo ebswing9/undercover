@@ -12,20 +12,22 @@ textarea,input{font:inherit;width:100%;box-sizing:border-box;padding:10px;border
 </style></head><body><div id="app">연결 중...</div>
 <script type="module">
 import {TERMS as T} from './terms.js';
-import {login,R,get,set,update,push,onValue,chooseSide,remaining} from './firebase.js';
+import {login,R,get,set,update,push,onValue,chooseSide,remaining,GAME} from './firebase.js';
 import {playerCap,picksPerUndercover} from './logic.js';
 const $=document.getElementById('app');
-const S={meta:{},students:{},board:{},timer:null,rounds:{},priv:{},me:localStorage.num||null,uid:null,sel:[],selPh:'',k:1,show:false,claim:false,wants:localStorage.wants||null};
-const joined=()=>S.me&&S.students[S.me]?.uid===S.uid;
+const S={meta:{},students:{},board:{},timer:null,rounds:{},priv:{},me:null,ready:false,auth:false,pick:null,first:false,err:'',sel:[],selPh:'',k:1,show:false,claim:false,wants:localStorage.wants||null};
+const joined=()=>S.auth&&S.me&&S.students[S.me];
 const eff=()=>S.priv.awakened?'undercover':S.priv.role==='agent'?'player':S.priv.role;
 const sent=p=>localStorage['sent_'+p],card=h=>`<div class="card">${h}</div>`;
 const alive=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false);
 const grid=(list,k)=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n);return `<button data-t="${n}" class="${i>=0?'on':'o'}">${n}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
 
 function render(){
- if(!S.uid||['TEXTAREA','INPUT'].includes(document.activeElement?.tagName))return;
- if(!joined()){const n=S.meta.total||30;
-  $.innerHTML=card(`<h2>내 번호를 선택하세요</h2>${S.claim?'<p>이미 사용 중인 번호예요. 교사 승인을 기다리는 중...</p>':''}<div class="grid">${Array.from({length:n},(_,i)=>`<button data-n="${i+1}" class="${S.students[i+1]?.uid?'o':''}">${i+1}</button>`).join('')}</div>`);return}
+ if(!S.ready||['TEXTAREA','INPUT'].includes(document.activeElement?.tagName))return;
+ if(!joined()){
+  const ex=Object.keys(S.students).sort((a,b)=>a-b);
+  if(!S.pick){$.innerHTML=card(`<h2>내 번호를 선택하세요</h2>${ex.length?`<div class="grid">${ex.map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>`:'<p>아직 명단이 없어요. 선생님께 문의하세요.</p>'}`);return}
+  $.innerHTML=card(`<h2>${S.pick}번</h2>${S.first?'<p>처음이에요! 사용할 <b>숫자 4자리</b>를 정하세요. 잊지 마세요.</p><input id="c1" type="tel" maxlength="4" placeholder="숫자 4자리"><input id="c2" type="tel" maxlength="4" placeholder="한 번 더 입력" style="margin-top:6px">':'<p>내 숫자 4자리를 입력하세요.</p><input id="c1" type="tel" maxlength="4" placeholder="숫자 4자리">'}${S.err?`<p style="color:#ef476f">${S.err}</p>`:''}<button data-login="1">입장</button><button class="o" data-back="1">다른 번호</button>`);return}
  const m=S.me,st=S.students[m],ph=S.meta.phase||'lobby',rk=ph.startsWith('r1')?'r1':ph.startsWith('r2')?'r2':ph.startsWith('r3')?'r3':null;
  const R_=S.rounds[rk]||{},dead=st.alive===false,juror=dead&&st.juror,role=eff();
  if(S.selPh!==ph){S.sel=[];S.selPh=ph}
@@ -61,11 +63,20 @@ function render(){
  else h+=card(S.board.result||S.board.msg||'진행 중이에요.');
  $.innerHTML=h;const mm=document.getElementById('memo');if(mm)mm.oninput=()=>localStorage.memo=mm.value;
 }
-async function join(n){const s=(await get(R('students/'+n))).val();S.me=n;localStorage.num=n;
- if(!s?.uid||s.uid===S.uid)await update(R('students/'+n),{uid:S.uid,alive:s?.alive??true});
- else{await set(R('claims/'+n),{uid:S.uid,at:Date.now()});S.claim=true;render()}}
+const err=m=>{S.err=m;render()};
+function sub(){if(S.subbed)return;S.subbed=true;onValue(R('private/'+S.me),s=>{S.priv=s.val()||{};render()})}
+async function enter(n,c){S.me=n;S.auth=true;localStorage['num_'+GAME]=n;localStorage['code_'+GAME]=c;await update(R('students/'+n),{in:true});sub();render()}
+async function doLogin(){const n=S.pick,c=document.getElementById('c1').value.trim();
+ if(!/^\d{4}$/.test(c))return err('숫자 4자리를 입력하세요');
+ const cur=(await get(R('codes/'+n))).val();
+ if(S.first){if(cur)return err('방금 다른 기기에서 이미 정했어요. 다시 시도하세요');
+  if(c!==document.getElementById('c2').value.trim())return err('두 번 입력한 숫자가 달라요');await set(R('codes/'+n),c)}
+ else if(cur!==c)return err('숫자가 달라요');
+ S.err='';enter(n,c)}
 $.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,ph=S.meta.phase,rk=ph?.slice(0,2),m=S.me;
- if(d.n)return join(d.n);
+ if(d.n){S.first=!(await get(R('codes/'+d.n))).val();S.pick=d.n;S.err='';return render()}
+ if(d.back){S.pick=null;return render()}
+ if(d.login)return doLogin();
  if(d.show){S.show=!S.show;return render()}
  if(d.t){const i=S.sel.indexOf(d.t);i>=0?S.sel.splice(i,1):S.sel.length<S.k&&S.sel.push(d.t);return render()}
  if(d.w){S.wants=d.w;localStorage.wants=d.w;await set(R('apply/'+m),d.w);return render()}
@@ -78,8 +89,13 @@ $.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.da
   localStorage['sent_'+ph]=1;return render()}
  if(d.jq){const i=document.getElementById('jq');if(i.value.trim()){await push(R('rounds/r2/jq'),{from:m,text:i.value.trim()});i.value=''}return}
  if(d.vd){await set(R('rounds/r2/verdict/'+m),d.vd);localStorage['sent_'+ph]=1;render()}};
-(async()=>{S.uid=await login();
- for(const [p,k] of [['meta','meta'],['students','students'],['board','board'],['timer','timer'],['rounds','rounds'],[`private/${S.uid}`,'priv']])
-  onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});render()});
+(async()=>{
+ for(const[p,k]of [['meta','meta'],['students','students'],['board','board'],['timer','timer'],['rounds','rounds']])
+  onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});
+   if(k==='meta'&&['lobby','apply'].includes(S.meta.phase))Object.keys(localStorage).filter(x=>x.startsWith('sent_')).forEach(x=>localStorage.removeItem(x));
+   render()});
+ S.ready=true;
+ const n=localStorage['num_'+GAME],c=localStorage['code_'+GAME];
+ if(n&&(await get(R('codes/'+n))).val()===c)await enter(n,c);else render();
  setInterval(()=>{const e=document.getElementById('tm');if(e)e.textContent=S.timer?remaining(S.timer)+'초':''},500)})();
 </script></body></html>

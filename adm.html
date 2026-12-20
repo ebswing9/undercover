@@ -12,11 +12,12 @@ td,th{border-bottom:1px solid #eee;padding:3px 6px;text-align:left}small{color:#
 <script type="module">
 import {TERMS as T} from './terms.js';
 import {PHASE_LABEL,GUIDE,nextPhase,prevPhase} from './phases.js';
-import {login,R,get,set,update,push,onValue,startTimer,stopTimer,remaining} from './firebase.js';
+import {login,R,get,set,update,push,onValue,startTimer,stopTimer,remaining,G,GAME} from './firebase.js';
 import {assignRoles,playerCap,finalizeChoices,wrongList,mergePicks,resolveNight,tally,pickSpeakers,finalResult,r3PerPerson,shuffle,needAwaken} from './logic.js';
+{const l=JSON.parse(localStorage.classes||'[]');if(!l.includes(GAME)){l.push(GAME);localStorage.classes=JSON.stringify(l)}}
 const $=document.getElementById('app'),W=(p,v)=>set(R(p),v);
-const S={meta:{},students:{},private:{},secret:{},apply:{},claims:{},rounds:{},night:{},board:{},timer:null,spk:{},ui:{},ok:false,uid:null};
-const U=(k,d='')=>S.ui[k]||d,roles=()=>S.secret.roles||{},nums=()=>Object.keys(S.students).filter(n=>S.students[n].uid).sort((a,b)=>a-b);
+const S={meta:{},students:{},private:{},secret:{},apply:{},claims:{},roster:{},rounds:{},night:{},board:{},timer:null,spk:{},ui:{},ok:false,uid:null};
+const U=(k,d='')=>S.ui[k]||d,roles=()=>S.secret.roles||{},nums=()=>Object.keys(S.students).filter(n=>S.students[n].in).sort((a,b)=>a-b);
 const isAlive=n=>S.students[n]?.alive!==false,aliveIds=()=>nums().filter(isAlive);
 const isUC=n=>roles()[n]==='undercover'||(roles()[n]==='agent'&&S.meta.awakened);
 const rkOf=p=>p.slice(0,2),lbl=n=>n+'번',RN={undercover:T.undercover,player:T.player,doctor:T.doctor,agent:T.agent};
@@ -31,7 +32,7 @@ async function go(ph){
   await W('rounds/'+rk,{q:{text:q.text||'',A:q.A||'',B:q.B||''}});
   await update(R('board'),{speakers:null,answer:null,candidates:null,msg:null});
   if(rk==='r1'&&q.answer)for(const n of nums().filter(n=>roles()[n]==='undercover'))
-   await update(R(`private/${S.students[n].uid}/wrong`),{r1:q.answer==='A'?'B':'A'});}
+   await update(R(`private/${n}/wrong`),{r1:q.answer==='A'?'B':'A'});}
  if(ph.startsWith('night')){await W('night/'+ph.slice(-1),null);await update(R('board'),{msg:null})}
  if(ph==='r1_reveal'){const f=S.rounds.r1?.final||{};await update(R('board'),{answer:q.answer,candidates:wrongList(f,q.answer).filter(isAlive),votes:2,speakers:null})}
  if(ph==='r3_vote')await update(R('board'),{candidates:aliveIds(),votes:+U('k3',3),speakers:null});
@@ -47,12 +48,19 @@ async function kill(ids,reveal){
 }
 async function act(d,el){
  const ph=S.meta.phase||'lobby',rk=rkOf(ph),rd=S.rounds[rk]||{},a=d.a;
+ if(a==='saveros'){const L=U('rost').split('\n').map(s=>s.trim()).filter(Boolean),up={};
+  L.forEach((l,i)=>{const p=l.split(/\t|,/).map(s=>s.trim()),two=p.length>1&&/^\d+$/.test(p[0]),n=two?p[0]:String(i+1);
+   up['roster/'+n]=two?p[1]:l;if(!S.students[n])up['students/'+n]={alive:true,in:false}});
+  await update(R(''),up);alert(L.length+'명 저장됨')}
+ if(a==='rc'){await W('codes/'+d.n,null)}
+ if(a==='cls'){const v=document.getElementById('ncls').value.trim()||document.getElementById('cls').value;if(!v)return;
+  const l=JSON.parse(localStorage.classes||'[]');if(!l.includes(v))l.push(v);localStorage.classes=JSON.stringify(l);location.search='?g='+encodeURIComponent(v)}
  if(a==='saveq'){const g=i=>document.getElementById(i).value;
   await W('secret/questions',{r1:{text:g('q1t'),A:g('q1a'),B:g('q1b'),answer:g('q1ans').toUpperCase()},r2:{text:g('q2t'),A:g('q2a'),B:g('q2b')}});
   await update(R('meta'),{settings:{cap1:+g('cap1'),cap2:+g('cap2')}});alert('저장됨')}
  if(a==='assign'){const ids=nums(),r=assignRoles(ids,S.apply),uc=ids.filter(n=>r[n]==='undercover');
   await W('secret/roles',r);await update(R('meta'),{total:ids.length,awakened:false});
-  for(const n of ids)await W('private/'+S.students[n].uid,{role:r[n],mates:r[n]==='undercover'?uc.filter(x=>x!==n):[],wrong:{}})}
+  for(const n of ids)await W('private/'+n,{role:r[n],mates:r[n]==='undercover'?uc.filter(x=>x!==n):[],wrong:{}})}
  if(a==='close'){const q=(S.secret.questions||{})[rk]||{},ratio=S.meta.settings?.['cap'+rk[1]]??(rk==='r1'?.6:.5),
    wrong=rk==='r1'&&q.answer?(q.answer==='A'?'B':'A'):null,ch={};
   for(const[n,v]of Object.entries(rd.choices||{}))ch[n]=v.side;
@@ -72,7 +80,7 @@ async function act(d,el){
  if(a==='announce'){const r=S.night[ph.slice(-1)]?.result;if(!r)return;
   if(r.dead?.length)await kill(r.dead,false);
   await update(R('board'),{msg:`밤사이 ${(r.dead||[]).map(lbl).join(', ')||'아무도 '} 사망했습니다.${r.saved?' 한 명은 구조되었습니다.':''}`})}
- if(a==='awaken'){const id=nums().find(n=>roles()[n]==='agent');await update(R('meta'),{awakened:true});await update(R('private/'+S.students[id].uid),{awakened:true})}
+ if(a==='awaken'){const id=nums().find(n=>roles()[n]==='agent');await update(R('meta'),{awakened:true});await update(R('private/'+id),{awakened:true})}
  if(a==='final'){const ids=(U('ex')||document.getElementById('ex').dataset.s).split(/[ ,]+/).filter(Boolean),all=nums(),
    ucs=all.filter(n=>roles()[n]==='undercover'),ag=all.find(n=>roles()[n]==='agent'),
    caught=ucs.filter(n=>!isAlive(n)||ids.includes(n)).length,
@@ -90,7 +98,7 @@ function execBox(k,ph){const v=S.rounds[rkOf(ph)]?.votes||{},t=tally(v,k),sug=t.
  return `제출 ${Object.keys(v).length}/${aliveIds().length}명 · 득표: ${t.rank.map(r=>r[0]+'번 '+r[1]).join(' / ')}<br>${t.tied.length?`<span class="late">동점: ${t.tied.join(',')} 중 ${t.need}명 선택</span><br>`:''}대상: <input id="ex" data-s="${sug}" value="${U('ex',sug)}"> `}
 function panel(ph){const rk=rkOf(ph),rd=S.rounds[rk]||{},q=(S.secret.questions||{})[rk]||{};
  if(ph==='lobby'){const Q=S.secret.questions||{r1:{},r2:{}},s=S.meta.settings||{};
-  return `<b>1) 문제 등록</b><br>1R 질문 ${inp('q1t',Q.r1?.text,260)} A ${inp('q1a',Q.r1?.A,90)} B ${inp('q1b',Q.r1?.B,90)} 정답(A/B) ${inp('q1ans',Q.r1?.answer,30)}<br>2R 질문 ${inp('q2t',Q.r2?.text,260)} A ${inp('q2a',Q.r2?.A,90)} B ${inp('q2b',Q.r2?.B,90)}<br>상한: 1R ${inp('cap1',s.cap1??.6,40)} 2R ${inp('cap2',s.cap2??.5,40)} <button data-a="saveq">저장</button><br>입장 ${nums().length}명 — 모두 입장하면 ▶로 '역할 신청' 단계로 넘어가세요.`}
+  return `<b>0) 학생 명단</b> 엑셀·한글 등에서 이름 열을 복사해 붙여넣기 (한 줄에 한 명, 위에서부터 1번, 2번…) 현재 ${Object.keys(S.students).length}명<br><textarea id="rost" rows="4" style="width:95%">${U('rost')}</textarea><br><button data-a="saveros">명단 저장</button><hr><b>1) 문제 등록</b><br>1R 질문 ${inp('q1t',Q.r1?.text,260)} A ${inp('q1a',Q.r1?.A,90)} B ${inp('q1b',Q.r1?.B,90)} 정답(A/B) ${inp('q1ans',Q.r1?.answer,30)}<br>2R 질문 ${inp('q2t',Q.r2?.text,260)} A ${inp('q2a',Q.r2?.A,90)} B ${inp('q2b',Q.r2?.B,90)}<br>상한: 1R ${inp('cap1',s.cap1??.6,40)} 2R ${inp('cap2',s.cap2??.5,40)} <button data-a="saveq">저장</button><br>입장 ${nums().length}명 — 모두 입장하면 ▶로 '역할 신청' 단계로 넘어가세요.`}
  if(ph==='apply'){const w=Object.values(S.apply);return `신청(교사만 보임): ${T.undercover} ${w.filter(x=>x==='U').length} / ${T.player} ${w.filter(x=>x==='P').length} · 입장 ${nums().length}<br><button data-a="assign">역할 무작위 배정(마감)</button> <small>배정 후 아래 표에서 수동 변경 가능</small>`}
  if(ph.endsWith('_choose')){const c=rd.counts||{};return `A ${c.A||0} / B ${c.B||0} (플레이어만) · 응답 ${Object.keys(rd.choices||{}).length}/${aliveIds().length}<br><button data-a="close">선택 마감·배정</button> ${rd.final?'✅ 마감됨':''}`}
  if(ph==='r1_reveal'){const f=rd.final||{};return `정답 ${q.answer} · 오답자(생존): ${wrongList(f,q.answer).filter(isAlive).map(lbl).join(', ')}`}
@@ -105,35 +113,35 @@ function panel(ph){const rk=rkOf(ph),rd=S.rounds[rk]||{},q=(S.secret.questions||
  if(ph==='result')return `결과: <b>${S.board.result||'(r3_vote에서 최종 판정 계산)'}</b>`;
  return '';}
 function render(){
- if(!S.ok||['INPUT','SELECT'].includes(document.activeElement?.tagName))return;
+ if(!S.ok||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
  const ph=S.meta.phase||'lobby',al=nums().filter(n=>roles()[n]==='agent'&&isAlive(n)).length>0,
   need=needAwaken({awakened:S.meta.awakened,agentAlive:al,undercoverAlive:aliveIds().filter(isUC).length})&&Object.keys(roles()).length;
  const mins=S.meta.startedAt?Math.floor((Date.now()-S.meta.startedAt)/60000):0;
- let h=`<div class="c"><b>${PHASE_LABEL[ph]}</b> <button class="o" data-a="prev">◀ 이전</button><button data-a="next">다음 ▶</button> · 경과 ${mins}분 · 타이머 ${inp('tsec',30,44)}초 <button data-a="tstart">시작</button><button class="o" data-a="tstop">정지</button> <span id="tm"></span><br><small>${GUIDE[ph]||''}</small></div>`;
+ let h=`<div class="c">반: <b>${GAME}</b> <select id="cls">${JSON.parse(localStorage.classes||'[]').map(c=>`<option ${c===GAME?'selected':''}>${c}</option>`).join('')}</select> <input id="ncls" placeholder="새 반 이름" style="width:90px"> <button class="o" data-a="cls">이동/추가</button></div><div class="c"><b>${PHASE_LABEL[ph]}</b> <button class="o" data-a="prev">◀ 이전</button><button data-a="next">다음 ▶</button> · 경과 ${mins}분 · 타이머 ${inp('tsec',30,44)}초 <button data-a="tstart">시작</button><button class="o" data-a="tstop">정지</button> <span id="tm"></span><br><small>${GUIDE[ph]||''}</small></div>`;
  if(need)h+=`<div class="w">⚠ ${T.undercover} 전원 사망! ${T.agent} 각성 가능 <button class="r" data-a="awaken">각성</button></div>`;
  if(S.meta.awakened)h+=`<div class="w">${T.agent} 각성 완료</div>`;
  for(const n in S.claims)h+=`<div class="w">${n}번 중복 접속 요청 <button data-a="claim" data-n="${n}">승인</button></div>`;
- h+=`<div class="c">${panel(ph)}</div><div class="c"><b>명단</b> (생존 ${aliveIds().length}/${nums().length} · 언더커버 생존 ${aliveIds().filter(isUC).length})<table><tr><th>번호<th>신청<th>역할<th>상태</tr>`
- +nums().map(n=>`<tr><td>${n}<td>${S.apply[n]||''}<td><select data-role="${n}">${['undercover','player','doctor','agent'].map(r=>`<option value="${r}" ${roles()[n]===r?'selected':''}>${RN[r]}</option>`).join('')}</select><td><button class="${isAlive(n)?'o':'r'}" data-a="live" data-n="${n}">${isAlive(n)?'생존':'사망'}</button></tr>`).join('')+`</table></div>`;
+ h+=`<div class="c">${panel(ph)}</div><div class="c"><b>명단</b> (생존 ${aliveIds().length}/${nums().length} · 언더커버 생존 ${aliveIds().filter(isUC).length})<table><tr><th>번호<th>이름<th>신청<th>역할<th>상태<th>코드</tr>`
+ +nums().map(n=>`<tr><td>${n}<td>${S.roster[n]||''}<td>${S.apply[n]||''}<td><select data-role="${n}">${['undercover','player','doctor','agent'].map(r=>`<option value="${r}" ${roles()[n]===r?'selected':''}>${RN[r]}</option>`).join('')}</select><td><button class="${isAlive(n)?'o':'r'}" data-a="live" data-n="${n}">${isAlive(n)?'생존':'사망'}</button><td><button class="o" data-a="rc" data-n="${n}">초기화</button></tr>`).join('')+`</table></div>`;
  $.innerHTML=h;
 }
 $.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset,b)};
 $.oninput=e=>S.ui[e.target.id]=e.target.value;
 $.onchange=async e=>{const n=e.target.dataset.role;if(!n)return;const r=e.target.value;
- await W('secret/roles/'+n,r);await update(R('private/'+S.students[n].uid),{role:r});
+ await W('secret/roles/'+n,r);await update(R('private/'+n),{role:r});
  const uc=nums().filter(x=>(x==n?r:roles()[x])==='undercover');
- for(const x of uc)await update(R('private/'+S.students[x].uid),{mates:uc.filter(y=>y!==x)})};
+ for(const x of uc)await update(R('private/'+x),{mates:uc.filter(y=>y!==x)})};
 setInterval(()=>{const e=document.getElementById('tm');if(e){const t=remaining(S.timer);e.textContent=S.timer?t+'초':'';e.className=S.timer&&t===0?'late':''}},500);
 
 // ---------- PIN ----------
 async function start(pin){
- S.uid=await login();
- try{await W('teachers/'+S.uid,pin)}catch(e){return false}
- for(const[p,k]of [['meta','meta'],['students','students'],['private','private'],['secret','secret'],['apply','apply'],['claims','claims'],['rounds','rounds'],['night','night'],['board','board'],['timer','timer'],['speakers','spk']])
+ const cur=(await get(G('adminPin'))).val();
+ if(cur==null)await set(G('adminPin'),pin);else if(cur!==pin)return false;
+ for(const[p,k]of [['meta','meta'],['students','students'],['private','private'],['secret','secret'],['apply','apply'],['claims','claims'],['rounds','rounds'],['roster','roster'],['night','night'],['board','board'],['timer','timer'],['speakers','spk']])
   onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});S.ok=true;
    const uc=aliveIds().filter(isUC).length;if(Object.keys(roles()).length&&S.meta.ucAlive!==uc&&k!=='meta')update(R('meta'),{ucAlive:uc});render()});
  return true}
-function gate(msg=''){$.innerHTML=`<div class="c"><b>관리자 PIN</b> ${msg}<br><input id="pin" type="password"> <button id="go">입장</button></div>`;
+function gate(msg=''){$.innerHTML=`<div class="c"><b>관리자 PIN</b> ${msg}<small>(처음 입력한 값이 PIN이 됩니다)</small><br><input id="pin" type="password"> <button id="go">입장</button></div>`;
  document.getElementById('go').onclick=async()=>{const p=document.getElementById('pin').value;if(await start(p))localStorage.pin=p;else gate('틀렸어요')}}
 localStorage.pin?start(localStorage.pin).then(ok=>ok||gate()):gate();
 </script></body></html>
