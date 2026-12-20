@@ -20,7 +20,7 @@ button.r{background:#ef476f}button:disabled{opacity:.4}input,select{font:inherit
 import {login,R,set,update,push,onValue,chooseSide,GAME} from './firebase.js';
 import {playerCap,picksPerUndercover,shuffle} from './logic.js';
 const E=id=>document.getElementById(id),ok=GAME.startsWith('test');
-const S={meta:{},students:{},priv:{},board:{},rounds:{},night:{}},busy=new Set(),logs=[];
+const S={meta:{},students:{},priv:{},board:{},rounds:{},night:{},applied:{},seen:{}},busy=new Set(),logs=[];
 const q=location.search.replace(/g=[^&]*/,'').replace(/^\?&?/,'');
 E('top').innerHTML=(ok?`게임 이름: <b>${GAME}</b>`:`<div class="w">⚠ 주소 끝에 <b>?g=test</b>를 붙여서 여세요. (현재 '${GAME}'는 실제 수업 데이터일 수 있어 막아 두었어요)</div>`)
  +`<br>열기: <a href="adm.html?g=${GAME}" target="_blank">관리자</a> · <a href="board.html?g=${GAME}" target="_blank">칠판</a> · <a href="student.html?g=${GAME}" target="_blank">학생(직접 체험)</a>`;
@@ -45,6 +45,8 @@ function run(){
  if(!E('auto').checked||!ok)return;
  for(const n of bots()){
   const st=S.students[n],alive=st.alive!==false,juror=!alive&&st.juror,pv=S.priv[n]||{};
+  if(ph==='apply'&&!S.applied[n]&&!busy.has('a'+n)){busy.add('a'+n);setTimeout(()=>busy.delete('a'+n),4000);update(R(''),{['apply/'+n]:Math.random()<.2?'U':'P',['applied/'+n]:true})}
+  if(ph==='rolesReveal'&&pv.role&&!S.seen[n]&&!busy.has('s'+n)){busy.add('s'+n);setTimeout(()=>busy.delete('s'+n),4000);set(R('seen/'+n),true)}
   if(!pv.role)continue;
   const role=pv.awakened?'undercover':pv.role==='agent'?'player':pv.role;
   const job=(key,fn,msg)=>{const k=ph+key+n;if(busy.has(k))return;busy.add(k);
@@ -64,7 +66,7 @@ function run(){
    if(role==='doctor'&&!nd.doctor?.[n])job('d',()=>set(R(`night/${nk}/doctor/${n}`),shuffle(aliveN().filter(x=>x!==n))[0]),'구조 선택')}
  }}
 (async()=>{await login();
- for(const[p,k]of [['meta','meta'],['students','students'],['private','priv'],['board','board'],['rounds','rounds'],['night','night']])
+ for(const[p,k]of [['meta','meta'],['students','students'],['private','priv'],['board','board'],['rounds','rounds'],['night','night'],['applied','applied'],['seen','seen']])
   onValue(R(p),s=>{S[k]=s.val()||{};run()});
  E('auto').onchange=run})();
 </script></body></html>

@@ -14,15 +14,20 @@ input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line)
 .w{background:linear-gradient(90deg,#ffb84d,#ff8a5b);color:#2a1206;padding:11px 14px;border-radius:12px;font-weight:800;margin:8px 0}
 .late{color:var(--bad);font-weight:800}table{border-collapse:collapse;width:100%}
 td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}th{color:var(--mu);font-weight:600}small{color:var(--mu)}hr{border:0;border-top:1px solid var(--line)}b{color:#fff}
+.hero{padding:18px}.hero .row{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mu);font-size:13px}
+.hero .now{font-size:clamp(30px,4.4vw,44px);font-weight:900;text-align:center;margin:8px 0 4px;color:#fff;letter-spacing:-.03em}
+.hero .barp{height:6px;background:#242c5c;border-radius:9px;overflow:hidden;margin:8px 0}.hero .barp i{display:block;height:100%;background:linear-gradient(90deg,#8b6cff,#22d3ee)}
+.hero .ctl{display:grid;grid-template-columns:1fr 1.7fr;gap:8px;margin-top:10px}.hero .ctl button{padding:16px 10px;font-size:16px;margin:0}
 </style></head><body><div id="app"></div>
 <script type="module">
 import {TERMS as T} from './terms.js';
 import {PHASE_LABEL,GUIDE,nextPhase,prevPhase} from './phases.js';
+import * as PH from './phases.js';
 import {login,R,get,set,update,push,onValue,startTimer,stopTimer,remaining,G,GAME} from './firebase.js';
 import {assignRoles,playerCap,finalizeChoices,wrongList,mergePicks,resolveNight,tally,pickSpeakers,finalResult,r3PerPerson,shuffle,needAwaken} from './logic.js';
 {const l=JSON.parse(localStorage.classes||'[]');if(!l.includes(GAME)){l.push(GAME);localStorage.classes=JSON.stringify(l)}}
 const $=document.getElementById('app'),W=(p,v)=>set(R(p),v);
-const S={meta:{},students:{},private:{},secret:{},apply:{},claims:{},roster:{},killLog:{},applied:{},rounds:{},night:{},board:{},timer:null,spk:{},ui:{},ok:false,uid:null};
+const S={meta:{},students:{},private:{},secret:{},apply:{},claims:{},roster:{},killLog:{},applied:{},seen:{},rounds:{},night:{},board:{},timer:null,spk:{},ui:{},ok:false,uid:null};
 const U=(k,d='')=>S.ui[k]||d,roles=()=>S.secret.roles||{},nums=()=>Object.keys(S.students).filter(n=>S.students[n].in).sort((a,b)=>a-b);
 const isAlive=n=>S.students[n]?.alive!==false,aliveIds=()=>nums().filter(isAlive);
 const isUC=n=>roles()[n]==='undercover'||(roles()[n]==='agent'&&S.meta.awakened);
@@ -32,10 +37,10 @@ const inp=(id,d,w=60)=>`<input id="${id}" style="width:${w}px" value="${U(id,d)}
 // ---------- 동작 ----------
 async function go(ph){
  const rk=rkOf(ph),q=(S.secret.questions||{})[rk]||{};
- if(ph.endsWith('_choose')&&(!q.text||!q.A||!q.B||(rk==='r1'&&!['A','B'].includes(q.answer)))){alert((rk==='r1'?'1':'2')+'라운드 문제가 저장되지 않았어요. 대기 단계의 문제 등록에서 질문·보기'+(rk==='r1'?'·정답(A/B)':'')+'을 입력하고 [저장]을 누르세요.');return}
+ if((ph.endsWith('_choose')||ph.endsWith('_question'))&&(!q.text||!q.A||!q.B||(rk==='r1'&&!['A','B'].includes(q.answer)))){alert((rk==='r1'?'1':'2')+'라운드 문제가 저장되지 않았어요. 대기 단계의 문제 등록에서 질문·보기'+(rk==='r1'?'·정답(A/B)':'')+'을 입력하고 [저장]을 누르세요.');return}
  await update(R('meta'),{phase:ph,...(S.meta.startedAt||ph==='lobby'?{}:{startedAt:Date.now()})});
  await push(R('log'),{ph,at:Date.now()});
- if(ph.endsWith('_choose')){
+ if(ph.endsWith('_choose')||ph.endsWith('_question')){
   await W('rounds/'+rk,{q:{text:q.text||'',A:q.A||'',B:q.B||''}});
   await update(R('board'),{speakers:null,answer:null,candidates:null,msg:null,sp:null,teams:null});
   {const n=aliveIds().length,ratio=S.meta.settings?.['cap'+rk[1]]??(rk==='r1'?.6:.5);await update(R('meta'),{total:n,cap:rk==='r1'?playerCap(n,ratio):Math.max(1,Math.floor(n*ratio))})}
@@ -67,7 +72,7 @@ async function act(d,el){
  const ph=S.meta.phase||'lobby',rk=rkOf(ph),rd=S.rounds[rk]||{},a=d.a;
  if(a==='reset'){if(!confirm('진행 기록을 모두 지우고 처음(대기)으로 돌릴까요?\n명단·학생 코드·등록한 문제는 그대로 남아요.'))return;
   const up={},meta={phase:'lobby'};if(S.meta.settings)meta.settings=S.meta.settings;up.meta=meta;
-  ['rounds','night','board','timer','speakers','killLog','apply','applied','private','log'].forEach(k=>up[k]=null);up['secret/roles']=null;
+  ['rounds','night','board','timer','speakers','killLog','apply','applied','seen','private','log'].forEach(k=>up[k]=null);up['secret/roles']=null;
   Object.keys(S.students).forEach(n=>{up[`students/${n}/alive`]=true;up[`students/${n}/juror`]=null;up[`students/${n}/revealed`]=null});
   await update(R(''),up);S.ui={};alert('초기화했어요. 대기 단계부터 다시 시작하세요.')}
  if(a==='saveros'){const L=U('rost').split('\n').map(s=>s.trim()).filter(Boolean),up={};
@@ -80,10 +85,9 @@ async function act(d,el){
  if(a==='saveq'){const g=i=>document.getElementById(i).value;
   await W('secret/questions',{r1:{text:g('q1t'),A:g('q1a'),B:g('q1b'),answer:g('q1ans').toUpperCase()},r2:{text:g('q2t'),A:g('q2a'),B:g('q2b')}});
   await update(R('meta'),{settings:{cap1:+g('cap1'),cap2:+g('cap2')}});['q1t','q1a','q1b','q2t','q2a','q2b','cap1','cap2'].forEach(k=>delete S.ui[k]);alert(g('q1ans')?'저장됨 ✓':'저장은 됐지만 1라운드 정답(A/B)이 비어 있어요.')}
- if(a==='assign'){const ids=nums(),r=assignRoles(ids,S.apply),uc=ids.filter(n=>r[n]==='undercover');
-  await W('secret/roles',r);await update(R('meta'),{total:ids.length,awakened:false});
-  for(const n of ids)await W('private/'+n,{role:r[n],mates:r[n]==='undercover'?uc.filter(x=>x!==n):[],wrong:{}})}
- if(a==='close')await closeChoices()
+ if(a==='assign'){const ids=nums(),r=assignRoles(ids,S.apply),uc=ids.filter(n=>r[n]==='undercover'),up={'secret/roles':r,'meta/total':ids.length,'meta/awakened':false,seen:null};
+  for(const n of ids)up['private/'+n]={role:r[n],mates:r[n]==='undercover'?uc.filter(x=>x!==n):[],wrong:{}};
+  await update(R(''),up)} if(a==='close')await closeChoices()
  if(a==='spk'||a==='more'){const f=rd.final||{},hist=S.spk.history||[],old=S.board.sp||{},
    sp={A:[...(old.A||[])],B:[...(old.B||[])],order:[...(old.order||[])],shown:old.shown||0};
   if(a==='spk'){sp.A=[];sp.B=[];sp.order=[];sp.shown=0}
@@ -128,8 +132,9 @@ function execBox(k,ph){const v=S.rounds[rkOf(ph)]?.votes||{},t=tally(v,k),sug=t.
 function panel(ph){const rk=rkOf(ph),rd=S.rounds[rk]||{},q=(S.secret.questions||{})[rk]||{};
  if(ph==='lobby'){const Q=S.secret.questions||{r1:{},r2:{}},s=S.meta.settings||{};
   return `<b>0) 학생 명단</b> 엑셀·한글 등에서 이름 열을 복사해 붙여넣기 (한 줄에 한 명, 위에서부터 1번, 2번…) 명단 ${Object.keys(S.students).length}명 · 입장 ${nums().length}명<br><textarea id="rost" rows="4" style="width:95%">${U('rost')}</textarea><br><button data-a="saveros">명단 저장</button><hr><b>1) 문제 등록</b><br>1R 질문 ${inp('q1t',Q.r1?.text,260)} A ${inp('q1a',Q.r1?.A,90)} B ${inp('q1b',Q.r1?.B,90)} 정답 <select id="q1ans"><option value="">선택</option><option ${Q.r1?.answer==='A'?'selected':''}>A</option><option ${Q.r1?.answer==='B'?'selected':''}>B</option></select><br>2R 질문 ${inp('q2t',Q.r2?.text,260)} A ${inp('q2a',Q.r2?.A,90)} B ${inp('q2b',Q.r2?.B,90)}<br>상한: 1R ${inp('cap1',s.cap1??.6,40)} 2R ${inp('cap2',s.cap2??.5,40)} <button data-a="saveq">저장</button> <small>${Q.r1?.text?'저장됨: 1R “'+Q.r1.text+'” 정답 '+(Q.r1.answer||'미지정'):'1R 저장 안 됨'} / ${Q.r2?.text?'2R “'+Q.r2.text+'”':'2R 저장 안 됨'}</small><br>입장 ${nums().length}명 — 모두 입장하면 ▶로 '역할 신청' 단계로 넘어가세요.`}
+ if(ph==='rolesReveal'){const ids=nums(),miss=ids.filter(n=>!S.seen[n]);return `역할 확인 <b>${ids.length-miss.length}/${ids.length}명</b> ${miss.length?'· 아직: '+miss.join(', ')+'번':'· 전원 확인 완료'}`}
  if(ph==='apply'){const w=Object.values(S.apply);return `신청(교사만 보임): ${T.undercover} ${w.filter(x=>x==='U').length} / ${T.player} ${w.filter(x=>x==='P').length} · 입장 ${nums().length} · 제출 ${Object.keys(S.applied).length}명<br><button data-a="assign">역할 무작위 배정(마감)</button> <small>배정 후 아래 표에서 수동 변경 가능</small>`}
- if(ph.endsWith('_choose')){const c=rd.counts||{};return `A ${c.A||0} / B ${c.B||0} (플레이어만) · 응답 ${Object.keys(rd.choices||{}).length}/${aliveIds().length}<br><small>선택이 끝나면 <b>다음 ▶</b>을 누르세요. (안 고른 학생은 남은 쪽에 자동 배정, 언더커버는 오답 쪽으로 정정, 진영 명단 공개)</small> ${rd.final?'✅ 마감됨':''}`}
+ if(ph.endsWith('_choose')){const c=rd.counts||{};return `<small>학생에게 공개된 문제: ${rd.q?.text?'“'+rd.q.text+'”':'<span class="late">없음 ✗ — ◀ 이전 후 다음 ▶을 다시 눌러 보세요</span>'}</small><br>A ${c.A||0} / B ${c.B||0} (플레이어만) · 응답 ${Object.keys(rd.choices||{}).length}/${aliveIds().length}<br><small>선택이 끝나면 <b>다음 ▶</b>을 누르세요. (안 고른 학생은 남은 쪽에 자동 배정, 언더커버는 오답 쪽으로 정정, 진영 명단 공개)</small> ${rd.final?'✅ 마감됨':''}`}
  if(ph==='r1_reveal'){const f=rd.final||{};return `정답 ${q.answer} · 오답자(생존): ${wrongList(f,q.answer).filter(isAlive).map(lbl).join(', ')}`}
  if(ph.endsWith('_speak')){const sp=S.board.sp,ord=sp?.order||[],k=sp?.shown||0,n=aliveIds().length;
   const ctl=rk==='r3'?`생존 ${n}명 · 남은 시간(초) ${inp('r3sec',600)} → 1인 약 <b>${r3PerPerson(+U('r3sec',600),n)}</b>초 <button data-a="spk3">호명 순서 추첨</button>`
@@ -148,7 +153,8 @@ function render(){
  const ph=S.meta.phase||'lobby',al=nums().filter(n=>roles()[n]==='agent'&&isAlive(n)).length>0,
   need=needAwaken({awakened:S.meta.awakened,agentAlive:al,undercoverAlive:aliveIds().filter(isUC).length})&&Object.keys(roles()).length;
  const mins=S.meta.startedAt?Math.floor((Date.now()-S.meta.startedAt)/60000):0;
- let h=`<div class="c">반: <b>${GAME}</b> <select id="cls">${JSON.parse(localStorage.classes||'[]').map(c=>`<option ${c===GAME?'selected':''}>${c}</option>`).join('')}</select> <input id="ncls" placeholder="새 반 이름" style="width:90px"> <button class="o" data-a="cls">이동/추가</button></div><div class="c"><b>${PHASE_LABEL[ph]}</b> <button class="o" data-a="prev">◀ 이전</button><button data-a="next">다음 ▶</button><button class="o" data-a="undo">↩ 사망 되돌리기</button><button class="r" data-a="reset">새 게임 초기화</button> · 경과 ${mins}분 · 타이머 ${inp('tsec',30,44)}초 <button data-a="tstart">시작</button><button class="o" data-a="tstop">정지</button> <span id="tm"></span><br><small>${GUIDE[ph]||''}</small></div>`;
+ const ix=(PH.PHASES||[]).indexOf(ph),tot=(PH.PHASES||[]).length,pl=prevPhase(ph)===ph?'처음':PHASE_LABEL[prevPhase(ph)],nl=nextPhase(ph)===ph?'마지막':PHASE_LABEL[nextPhase(ph)];
+ let h=`<div class="c">반: <b>${GAME}</b> <select id="cls">${JSON.parse(localStorage.classes||'[]').map(c=>`<option ${c===GAME?'selected':''}>${c}</option>`).join('')}</select> <input id="ncls" placeholder="새 반 이름" style="width:90px"> <button class="o" data-a="cls">이동/추가</button></div><div class="c hero"><div class="row"><span>◀ 이전 · ${pl}</span><span>${ix+1} / ${tot}</span><span>다음 · ${nl} ▶</span></div><div class="now">${PHASE_LABEL[ph]}</div><div class="barp"><i style="width:${tot?Math.round((ix+1)*100/tot):0}%"></i></div><small>${GUIDE[ph]||''}</small>${PH.VERSION&&!(PH.PHASES||[]).includes('r1_question')?'':'<div class="w">⚠ phases.js가 예전 버전이에요. 최신 phases.js를 올려 주세요.</div>'}<div class="ctl"><button class="o" data-a="prev">◀ ${pl}</button><button data-a="next">${nl} ▶</button></div><div style="margin-top:10px">경과 ${mins}분 · 타이머 ${inp('tsec',30,44)}초 <button class="o" data-a="tstart">시작</button><button class="o" data-a="tstop">정지</button> <span id="tm"></span> <button class="o" data-a="undo">↩ 사망 되돌리기</button><button class="r" data-a="reset">새 게임 초기화</button></div></div>`;
  if(need)h+=`<div class="w">⚠ ${T.undercover} 전원 사망! ${T.agent} 각성 가능 <button class="r" data-a="awaken">각성</button></div>`;
  if(S.meta.awakened)h+=`<div class="w">${T.agent} 각성 완료</div>`;
  for(const n in S.claims)h+=`<div class="w">${n}번 중복 접속 요청 <button data-a="claim" data-n="${n}">승인</button></div>`;
@@ -166,12 +172,13 @@ $.onchange=async e=>{if(e.target.id==='ex'){render();return}const n=e.target.dat
 setInterval(()=>{const e=document.getElementById('tm');if(e){const t=remaining(S.timer);e.textContent=S.timer?t+'초':'';e.className=S.timer&&t===0?'late':''}},500);
 
 // ---------- PIN ----------
+let _t;const schedule=()=>{clearTimeout(_t);_t=setTimeout(render,80)};
 async function start(pin){
  const cur=(await get(G('adminPin'))).val();
  if(cur==null)await set(G('adminPin'),pin);else if(cur!==pin)return false;
- for(const[p,k]of [['meta','meta'],['students','students'],['private','private'],['secret','secret'],['apply','apply'],['claims','claims'],['rounds','rounds'],['roster','roster'],['killLog','killLog'],['applied','applied'],['night','night'],['board','board'],['timer','timer'],['speakers','spk']])
+ for(const[p,k]of [['meta','meta'],['students','students'],['private','private'],['secret','secret'],['apply','apply'],['claims','claims'],['rounds','rounds'],['roster','roster'],['killLog','killLog'],['applied','applied'],['seen','seen'],['night','night'],['board','board'],['timer','timer'],['speakers','spk']])
   onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});S.ok=true;
-   const uc=aliveIds().filter(isUC).length;if(Object.keys(roles()).length&&S.meta.ucAlive!==uc&&k!=='meta')update(R('meta'),{ucAlive:uc});render()});
+   const uc=aliveIds().filter(isUC).length;if(Object.keys(roles()).length&&S.meta.ucAlive!==uc&&k!=='meta')update(R('meta'),{ucAlive:uc});schedule()});
  return true}
 function gate(msg=''){$.innerHTML=`<div class="c"><b>관리자 PIN</b> ${msg}<small>(처음 입력한 값이 PIN이 됩니다)</small><br><input id="pin" type="password"> <button id="go">입장</button></div>`;
  document.getElementById('go').onclick=async()=>{const p=document.getElementById('pin').value;if(await start(p))localStorage.pin=p;else gate('틀렸어요')}}

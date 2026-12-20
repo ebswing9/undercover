@@ -49,7 +49,7 @@ button.bB{background:linear-gradient(135deg,#ffa27a,#ff7a45);box-shadow:0 6px 18
 import {PHASE_LABEL} from './phases.js';
 import {login,R,onValue,remaining} from './firebase.js';
 import {hy} from './icons.js';
-const S={meta:{},students:{},board:{},timer:null,q:{},applied:{}},E=id=>document.getElementById(id);let last='';
+const S={meta:{},students:{},board:{},timer:null,q:{},applied:{},seen:{}},E=id=>document.getElementById(id);let last='';
 const chip=(n,c='',cur)=>`<span class="chip ${c} ${cur?'cur':''}">${n}</span>`;
 function render(){
  const ph=S.meta.phase||'lobby',rk=ph.slice(0,2),q=S.q[rk],b=S.board;
@@ -62,7 +62,8 @@ function render(){
  let m='';
  if(ph==='lobby')m='<div class="title">UNDERCOVER</div><div class="sub">잠시 후 시작합니다</div>';
  else if(ph==='apply')m=`<div class="title">역할 신청</div><div class="sub">제출 ${Object.keys(S.applied).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명 · 신청 내용은 비밀</div>`;
- else if(ph==='rolesReveal')m='<div class="title">[[mask]] 역할 확인</div><div class="sub">카드를 눌러 확인하고, 절대 보여주지 마세요</div>';
+ else if(ph==='rolesReveal')m=`<div class="title">[[mask]] 역할 확인</div><div class="sub">카드를 눌러 확인하고, 절대 보여주지 마세요 · 확인 ${Object.keys(S.seen).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명</div>`;
+ else if(ph.endsWith('_question'))m=qc()+'<div class="sub">곧 선택이 시작됩니다</div>';
  else if(ph.endsWith('_choose'))m=qc()+'<div class="sub">선택하세요 · 선택 인원은 비밀</div>';
  else if(ph==='r2_huddle')m=qc(true)+teams()+'<div class="sub">같은 진영끼리 작전타임</div>';
  else if(ph==='r3_speak')m=`<div class="cur">${cur?`[[mic]] <b>${cur}번</b>`:'발표 순서 대기'}</div><div>${shown.map(n=>chip(n,'',String(n)===String(cur))).join('')}</div><div class="sub">${shown.length}/${ord.length}명 공개</div>`;
@@ -78,11 +79,11 @@ function render(){
  if(m!==last){E('main').innerHTML=hy(m);last=m}
  const ids=Object.keys(S.students).sort((a,c)=>a-c),fin=b.finalRoles;
  E('g').innerHTML=hy(ids.map(n=>{const s=S.students[n],d=s.alive===false;
-  return `<div class="n ${d?'dead':''} ${s.in?'':'off'} ${ph==='apply'&&S.applied[n]?'done':''}">${n}<small>${ph==='apply'?(S.applied[n]?'[[check]] 제출':''):fin?fin[n]||'':(d&&s.revealed)||''}</small></div>`}).join(''));
+  return `<div class="n ${d?'dead':''} ${s.in?'':'off'} ${(ph==='apply'&&S.applied[n])||(ph==='rolesReveal'&&S.seen[n])?'done':''}">${n}<small>${ph==='apply'?(S.applied[n]?'[[check]] 제출':''):ph==='rolesReveal'?(S.seen[n]?'[[check]] 확인':''):fin?fin[n]||'':(d&&s.revealed)||''}</small></div>`}).join(''));
 }
 setInterval(()=>{const t=S.timer,e=E('tm'),r=t?remaining(t):0;e.textContent=t?r:'';e.className=t&&r<=5?'low':''},300);
 (async()=>{await login();
- for(const[p,f]of [['meta',v=>S.meta=v||{}],['students',v=>S.students=v||{}],['board',v=>S.board=v||{}],['timer',v=>S.timer=v],['applied',v=>S.applied=v||{}],
+ for(const[p,f]of [['meta',v=>S.meta=v||{}],['students',v=>S.students=v||{}],['board',v=>S.board=v||{}],['timer',v=>S.timer=v],['applied',v=>S.applied=v||{}],['seen',v=>S.seen=v||{}],
   ['rounds/r1/q',v=>S.q.r1=v],['rounds/r2/q',v=>S.q.r2=v]])
   onValue(R(p),s=>{f(s.val());render()})})();
 </script></body></html>
