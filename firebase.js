@@ -5,9 +5,11 @@ import { placeInCap } from './logic.js';
 
 // ★ Firebase 콘솔 > 프로젝트 설정 > 웹 앱의 설정값으로 교체하세요. (로그인 기능은 쓰지 않습니다)
 const config = {
-  apiKey: 'YOUR_API_KEY', authDomain: 'YOUR_PROJECT.firebaseapp.com',
-  databaseURL: 'https://YOUR_PROJECT-default-rtdb.firebaseio.com',
-  projectId: 'YOUR_PROJECT', appId: 'YOUR_APP_ID',
+apiKey: "AIzaSyDKI-61nIeGTBIB3CzcwX4LqPMAbVYF02g",
+  authDomain: "undercover-31b90.firebaseapp.com",
+  databaseURL: "https://undercover-31b90-default-rtdb.firebaseio.com",
+  projectId: "undercover-31b90",
+  appId: "1:619804874930:web:a98563b626a4ba53b351ab"
 };
 export const GAME = new URLSearchParams(location.search).get('g') || 'class1'; // 반마다 ?g=3-2 처럼 분리
 const app = initializeApp(config);
