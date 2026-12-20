@@ -35,7 +35,7 @@ E('mk').onclick=async()=>{const N=+E('cnt').value,up={};
 E('en').onclick=async()=>{const ids=Object.keys(S.students).sort((a,b)=>a-b),keep=+E('keep').value,up={};
  if(!ids.length)return alert('명단이 없어요. ①을 먼저 하거나 관리자 화면에서 명단을 저장하세요.');
  const bots=ids.slice(0,Math.max(0,ids.length-keep));
- bots.forEach(n=>{up[`students/${n}/in`]=true;up[`students/${n}/bot`]=true;up['apply/'+n]=Math.random()<.2?'U':'P';up['codes/'+n]=String(1000+Math.floor(Math.random()*9000))});
+ bots.forEach(n=>{up[`students/${n}/in`]=true;up[`students/${n}/bot`]=true;up['apply/'+n]=Math.random()<.2?'U':'P';up['applied/'+n]=true;up['codes/'+n]=String(1000+Math.floor(Math.random()*9000))});
  await update(R(''),up);log(`가상 학생 ${bots.length}명 입장 (직접 체험용 ${ids.length-bots.length}개 남김)`)};
 E('rs').onclick=async()=>{if(confirm(`'${GAME}'의 모든 데이터를 삭제할까요?`)){await set(R(''),null);log('초기화 완료')}};
 
@@ -51,8 +51,8 @@ function run(){
    setTimeout(async()=>{try{await fn();log(`${n}번 ${msg}`)}catch(e){log(`${n}번 오류: ${e.message}`)}setTimeout(()=>busy.delete(k),3000)},Math.random()*max)};
   const side=()=>Math.random()<.5?'A':'B';
   if(ph.endsWith('_choose')&&alive&&!rd.choices?.[n])
-   job('c',()=>role==='undercover'?set(R(`rounds/${rk}/choices/${n}`),{side:side()})
-    :chooseSide(rk,n,side(),playerCap(S.meta.total||28,S.meta.settings?.['cap'+rk[1]]??(rk==='r1'?.6:.5))),'선택');
+   job('c',()=>role==='undercover'&&rk==='r1'?set(R(`rounds/${rk}/choices/${n}`),{side:side()})
+    :chooseSide(rk,n,side(),(S.meta.cap||99)),'선택');
   if((ph==='r1_vote'||ph==='r3_vote')&&(alive||juror)&&!rd.votes?.[n])
    job('v',()=>set(R(`rounds/${rk}/votes/${n}`),shuffle((S.board.candidates||[]).map(String).filter(x=>x!==n)).slice(0,S.board.votes||1)),'투표');
   if(ph==='r2_jury'&&juror){

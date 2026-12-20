@@ -1,5 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>전자칠판</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{--bg:#0b1020;--card:#151b36;--line:#252d56;--tx:#e8ecff;--mu:#8b93b8;--pri:#7c5cff;--A:#22d3ee;--B:#ff8a5b;--bad:#ff4d6d;--ok:#3ddc97}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -30,13 +31,25 @@ footer{padding:10px 24px 18px}.g{display:grid;grid-template-columns:repeat(auto-
 .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 0;font-size:clamp(18px,1.8vw,28px);font-weight:900;text-align:center}
 .n small{display:block;font-size:12px;height:15px;font-weight:500;color:var(--mu)}.n.dead{background:#0e1226;color:#555d85;text-decoration:line-through}.n.dead small{text-decoration:none;color:var(--bad)}
 .n.off{opacity:.2}
+body{font-family:'Pretendard Variable',Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.01em}
+h2,h4,.title,.msg,.q{letter-spacing:-.03em}
+.ic{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.card,.team{animation:up .4s both}.card{background:linear-gradient(180deg,#1a2150,#131937)}
+button{background:linear-gradient(135deg,#8b6cff,#6a4cff);box-shadow:0 6px 18px #6a4cff44}
+button.ghost{background:transparent;box-shadow:none}
+button.bA{background:linear-gradient(135deg,#46e3ff,#1fb6d6);box-shadow:0 6px 18px #22d3ee44}
+button.bB{background:linear-gradient(135deg,#ffa27a,#ff7a45);box-shadow:0 6px 18px #ff8a5b44}
+.grid button{box-shadow:none}.face.back{box-shadow:0 0 40px #7c5cff55}
+.n.done{border-color:var(--ok)}.n.done small{color:var(--ok)}
 </style></head><body>
 <header><span id="ph"></span><span id="tm"></span></header>
 <main id="main"></main><footer><div class="g" id="g"></div></footer>
 <script type="module">
 import {PHASE_LABEL} from './phases.js';
 import {login,R,onValue,remaining} from './firebase.js';
-const S={meta:{},students:{},board:{},timer:null,q:{}},E=id=>document.getElementById(id);let last='';
+import {hy} from './icons.js';
+const S={meta:{},students:{},board:{},timer:null,q:{},applied:{}},E=id=>document.getElementById(id);let last='';
 const chip=(n,c='',cur)=>`<span class="chip ${c} ${cur?'cur':''}">${n}</span>`;
 function render(){
  const ph=S.meta.phase||'lobby',rk=ph.slice(0,2),q=S.q[rk],b=S.board;
@@ -48,28 +61,28 @@ function render(){
  const side=cur==null?'':A.includes(String(cur))?'A':B.includes(String(cur))?'B':'';
  let m='';
  if(ph==='lobby')m='<div class="title">UNDERCOVER</div><div class="sub">잠시 후 시작합니다</div>';
- else if(ph==='apply')m='<div class="title">역할 신청</div><div class="sub">각자 조용히 선택하세요 · 신청 결과는 비밀</div>';
- else if(ph==='rolesReveal')m='<div class="title">🎭 역할 확인</div><div class="sub">카드를 눌러 확인하고, 절대 보여주지 마세요</div>';
+ else if(ph==='apply')m=`<div class="title">역할 신청</div><div class="sub">제출 ${Object.keys(S.applied).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명 · 신청 내용은 비밀</div>`;
+ else if(ph==='rolesReveal')m='<div class="title">[[mask]] 역할 확인</div><div class="sub">카드를 눌러 확인하고, 절대 보여주지 마세요</div>';
  else if(ph.endsWith('_choose'))m=qc()+'<div class="sub">선택하세요 · 선택 인원은 비밀</div>';
  else if(ph==='r2_huddle')m=qc(true)+teams()+'<div class="sub">같은 진영끼리 작전타임</div>';
- else if(ph==='r3_speak')m=`<div class="cur">${cur?`🎤 <b>${cur}번</b>`:'발표 순서 대기'}</div><div>${shown.map(n=>chip(n,'',String(n)===String(cur))).join('')}</div><div class="sub">${shown.length}/${ord.length}명 공개</div>`;
- else if(ph.endsWith('_speak'))m=`<div class="q sm">${q?.text||''}</div><div class="cur" style="${side?`color:var(--${side})`:''}">${cur?`🎤 <b style="color:inherit">${cur}번</b>`:'발표자 호명 대기'}</div>`
+ else if(ph==='r3_speak')m=`<div class="cur">${cur?`[[mic]] <b>${cur}번</b>`:'발표 순서 대기'}</div><div>${shown.map(n=>chip(n,'',String(n)===String(cur))).join('')}</div><div class="sub">${shown.length}/${ord.length}명 공개</div>`;
+ else if(ph.endsWith('_speak'))m=`<div class="q sm">${q?.text||''}</div><div class="cur" style="${side?`color:var(--${side})`:''}">${cur?`[[mic]] <b style="color:inherit">${cur}번</b>`:'발표자 호명 대기'}</div>`
   +`<div class="two">${[['A',A],['B',B]].map(([s,l])=>`<div class="team ${s}"><h3>${s} 발표자</h3>${shown.filter(n=>l.includes(String(n))).map(n=>chip(n,s,String(n)===String(cur))).join('')||'<span class="sub">-</span>'}</div>`).join('')}</div>`;
  else if(ph==='r1_reveal')m=`<div class="title">정답은 <span style="color:var(--${b.answer==='B'?'B':'A'})">${b.answer||'?'}</span></div>`+qc(true,true)+teams(true);
  else if(ph==='r1_vote')m=`<div class="title">투표 시간</div><div class="sub">오답자 중 ${b.votes||2}명을 지목하세요</div><div>${(b.candidates||[]).map(n=>chip(n)).join('')}</div>`;
- else if(ph==='r2_jury')m=qc(true)+teams()+'<div class="sub">⚖️ 배심원이 판정 중입니다</div>';
+ else if(ph==='r2_jury')m=qc(true)+teams()+'<div class="sub">[[scale]] 배심원이 판정 중입니다</div>';
  else if(ph==='r3_vote')m='<div class="title">최종 투표</div><div class="sub">가장 수상한 사람을 지목하세요</div>';
  else if(ph.endsWith('_execute')||ph.startsWith('morning'))m=b.msg?`<div class="msg">${b.msg}</div>`:'<div class="title">…</div>';
- else if(ph.startsWith('night'))m='<div class="title">🌙 밤이 되었습니다</div><div class="sub">모두 조용히 · 화면을 가려 주세요</div>';
+ else if(ph.startsWith('night'))m='<div class="title">[[moon]] 밤이 되었습니다</div><div class="sub">모두 조용히 · 화면을 가려 주세요</div>';
  else if(ph==='result')m=`<div class="msg">${b.result||'…'}</div>`;
- if(m!==last){E('main').innerHTML=m;last=m}
+ if(m!==last){E('main').innerHTML=hy(m);last=m}
  const ids=Object.keys(S.students).sort((a,c)=>a-c),fin=b.finalRoles;
- E('g').innerHTML=ids.map(n=>{const s=S.students[n],d=s.alive===false;
-  return `<div class="n ${d?'dead':''} ${s.in?'':'off'}">${n}<small>${fin?fin[n]||'':(d&&s.revealed)||''}</small></div>`}).join('');
+ E('g').innerHTML=hy(ids.map(n=>{const s=S.students[n],d=s.alive===false;
+  return `<div class="n ${d?'dead':''} ${s.in?'':'off'} ${ph==='apply'&&S.applied[n]?'done':''}">${n}<small>${ph==='apply'?(S.applied[n]?'[[check]] 제출':''):fin?fin[n]||'':(d&&s.revealed)||''}</small></div>`}).join(''));
 }
 setInterval(()=>{const t=S.timer,e=E('tm'),r=t?remaining(t):0;e.textContent=t?r:'';e.className=t&&r<=5?'low':''},300);
 (async()=>{await login();
- for(const[p,f]of [['meta',v=>S.meta=v||{}],['students',v=>S.students=v||{}],['board',v=>S.board=v||{}],['timer',v=>S.timer=v],
+ for(const[p,f]of [['meta',v=>S.meta=v||{}],['students',v=>S.students=v||{}],['board',v=>S.board=v||{}],['timer',v=>S.timer=v],['applied',v=>S.applied=v||{}],
   ['rounds/r1/q',v=>S.q.r1=v],['rounds/r2/q',v=>S.q.r2=v]])
   onValue(R(p),s=>{f(s.val());render()})})();
 </script></body></html>
