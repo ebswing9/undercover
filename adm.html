@@ -121,13 +121,13 @@ function render(){
  if(need)h+=`<div class="w">⚠ ${T.undercover} 전원 사망! ${T.agent} 각성 가능 <button class="r" data-a="awaken">각성</button></div>`;
  if(S.meta.awakened)h+=`<div class="w">${T.agent} 각성 완료</div>`;
  for(const n in S.claims)h+=`<div class="w">${n}번 중복 접속 요청 <button data-a="claim" data-n="${n}">승인</button></div>`;
- h+=`<div class="c">${panel(ph)}</div><div class="c"><b>명단</b> (생존 ${aliveIds().length}/${nums().length} · 언더커버 생존 ${aliveIds().filter(isUC).length})<table><tr><th>번호<th>이름<th>신청<th>역할<th>상태<th>코드</tr>`
- +nums().map(n=>`<tr><td>${n}<td>${S.roster[n]||''}<td>${S.apply[n]||''}<td><select data-role="${n}">${['undercover','player','doctor','agent'].map(r=>`<option value="${r}" ${roles()[n]===r?'selected':''}>${RN[r]}</option>`).join('')}</select><td><button class="${isAlive(n)?'o':'r'}" data-a="live" data-n="${n}">${isAlive(n)?'생존':'사망'}</button><td><button class="o" data-a="rc" data-n="${n}">초기화</button></tr>`).join('')+`</table></div>`;
+ h+=`<div class="c">${panel(ph)}</div><div class="c"><b>명단 (전체 ${Object.keys(S.students).length}명 · 입장 ${nums().length}명)</b> <small>● 입장 ○ 아직 · 게임 생존 ${aliveIds().length}명 · 언더커버 생존 ${aliveIds().filter(isUC).length}명</small><table><tr><th>번호<th>이름<th>입장<th>신청<th>역할<th>상태<th>코드</tr>`
+ +Object.keys(S.students).sort((a,b)=>a-b).map(n=>`<tr><td>${n}<td>${S.roster[n]||''}<td>${S.students[n].in?'●':'○'}<td>${S.apply[n]||''}<td><select data-role="${n}"><option value="" ${roles()[n]?'':'selected'}>미배정</option>${['undercover','player','doctor','agent'].map(r=>`<option value="${r}" ${roles()[n]===r?'selected':''}>${RN[r]}</option>`).join('')}</select><td><button class="${isAlive(n)?'o':'r'}" data-a="live" data-n="${n}">${isAlive(n)?'생존':'사망'}</button><td><button class="o" data-a="rc" data-n="${n}">초기화</button></tr>`).join('')+`</table></div>`;
  $.innerHTML=h;
 }
 $.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset,b)};
 $.oninput=e=>S.ui[e.target.id]=e.target.value;
-$.onchange=async e=>{const n=e.target.dataset.role;if(!n)return;const r=e.target.value;
+$.onchange=async e=>{const n=e.target.dataset.role;if(!n||!e.target.value)return;const r=e.target.value;
  await W('secret/roles/'+n,r);await update(R('private/'+n),{role:r});
  const uc=nums().filter(x=>(x==n?r:roles()[x])==='undercover');
  for(const x of uc)await update(R('private/'+x),{mates:uc.filter(y=>y!==x)})};
