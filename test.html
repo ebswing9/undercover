@@ -24,7 +24,7 @@ E('top').innerHTML=(ok?`게임 이름: <b>${GAME}</b>`:`<div class="w">⚠ 주�
 E('mk').disabled=E('rs').disabled=!ok;
 const log=t=>{logs.unshift(new Date().toLocaleTimeString()+' '+t);logs.length=14;E('log').innerHTML=logs.join('<br>')};
 const bots=()=>Object.keys(S.students).filter(n=>S.students[n].bot);
-const aliveN=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false);
+const aliveN=()=>Object.keys(S.students).filter(n=>S.students[n].in&&S.students[n].alive!==false);
 
 E('mk').onclick=async()=>{const N=+E('cnt').value,up={};
  for(let i=1;i<=N+2;i++){up['students/'+i]=i<=N?{bot:true,in:true,alive:true}:{alive:true,in:false};if(i<=N)up['apply/'+i]=Math.random()<.2?'U':'P'}
