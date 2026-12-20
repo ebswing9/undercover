@@ -1,21 +1,35 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>전자칠판</title>
 <style>
-html,body{height:100%;margin:0}
-body{font-family:system-ui,sans-serif;background:#f4f6fb;color:#1a1a2e;display:flex;flex-direction:column;transition:background .6s,color .6s}
-body.night{background:#0b1026;color:#e8ebff}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;font-size:28px;font-weight:700}
-#tm{font-size:64px;font-variant-numeric:tabular-nums}#tm.low{color:#ef476f}
-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 40px}
-.big{font-size:64px;font-weight:800;animation:pop .8s ease both}.mid{font-size:36px;margin:16px 0}
-.q{font-size:52px;font-weight:800;margin-bottom:28px}
-.ab{display:flex;gap:40px}.o{background:#fff;color:#1a1a2e;border-radius:24px;padding:28px 40px;font-size:40px;font-weight:700;min-width:360px;box-shadow:0 4px 14px #0003}
-.win{background:#06d6a0;color:#fff}.dim{opacity:.3}
-.spk{font-size:72px;font-weight:800;color:#4b5bdc;animation:pop .6s ease both}
-@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
-footer{padding:12px 20px 18px}.g{display:grid;grid-template-columns:repeat(15,1fr);gap:6px}
-.n{background:#fff;color:#1a1a2e;border-radius:10px;padding:6px 0;font-size:22px;font-weight:700;text-align:center;box-shadow:0 1px 3px #0003}
-.n small{display:block;font-size:12px;height:14px}.n.dead{background:#9aa0b5;color:#eee;text-decoration:line-through}.n.dead small{text-decoration:none}
+:root{--bg:#0b1020;--card:#151b36;--line:#252d56;--tx:#e8ecff;--mu:#8b93b8;--pri:#7c5cff;--A:#22d3ee;--B:#ff8a5b;--bad:#ff4d6d;--ok:#3ddc97}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;color:var(--tx);overflow:hidden;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+ background:radial-gradient(1400px 700px at 50% -10%,#1d2557,var(--bg));transition:background .8s}
+body.night{background:radial-gradient(1000px 600px at 50% 0%,#141a3d,#03050f)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 32px}
+#ph{font-size:clamp(20px,2.4vw,34px);font-weight:800;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 24px;color:var(--mu)}
+#tm{font-size:clamp(48px,6vw,92px);font-weight:900;font-variant-numeric:tabular-nums;min-width:120px;text-align:right}#tm.low{color:var(--bad);animation:bl .6s infinite}
+@keyframes bl{50%{opacity:.4}}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 5vw;gap:2.2vh;min-height:0}
+.title{font-size:clamp(48px,7vw,110px);font-weight:900;animation:pop .7s both;line-height:1.25}.sub{font-size:clamp(22px,2.6vw,40px);color:var(--mu)}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+.q{font-size:clamp(34px,4.6vw,70px);font-weight:900}.q.sm{font-size:clamp(24px,2.8vw,42px);color:var(--mu)}
+.ab{display:flex;gap:3vw}.o{display:flex;gap:18px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:28px;padding:2.4vh 2.6vw;font-size:clamp(28px,3.4vw,54px);font-weight:800;min-width:30vw;text-align:left}
+.o i{font-style:normal;width:1.5em;height:1.5em;border-radius:.4em;display:inline-flex;align-items:center;justify-content:center;flex:none;font-weight:900}
+.o.A i,.chip.A{background:var(--A);color:#06222a}.o.B i,.chip.B{background:var(--B);color:#2a1206}
+.o.win{border-color:var(--ok);background:#12382b}.o.lose{opacity:.35}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:3vw;width:100%;max-width:1500px}
+.team{background:var(--card);border:3px solid var(--line);border-radius:28px;padding:2vh 2vw;min-height:14vh}
+.team.A{border-color:var(--A)}.team.B{border-color:var(--B)}.team h3{margin:0 0 1vh;font-size:clamp(22px,2.4vw,38px)}
+.team.A h3{color:var(--A)}.team.B h3{color:var(--B)}.team.lose{opacity:.45;border-style:dashed}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:2.1em;height:2.1em;padding:0 .3em;margin:.2em;border-radius:.6em;background:#1f2750;font-size:clamp(24px,2.8vw,44px);font-weight:900}
+.chip.cur{background:var(--pri);color:#fff;transform:scale(1.2);box-shadow:0 0 30px var(--pri)}
+.cur{font-size:clamp(60px,9vw,150px);font-weight:900;animation:pop .5s both}.cur b{color:var(--pri)}
+.msg{font-size:clamp(44px,6.4vw,100px);font-weight:900;line-height:1.35;animation:pop .8s both}
+footer{padding:10px 24px 18px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
+.n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 0;font-size:clamp(18px,1.8vw,28px);font-weight:900;text-align:center}
+.n small{display:block;font-size:12px;height:15px;font-weight:500;color:var(--mu)}.n.dead{background:#0e1226;color:#555d85;text-decoration:line-through}.n.dead small{text-decoration:none;color:var(--bad)}
+.n.off{opacity:.2}
 </style></head><body>
 <header><span id="ph"></span><span id="tm"></span></header>
 <main id="main"></main><footer><div class="g" id="g"></div></footer>
@@ -23,34 +37,35 @@ footer{padding:12px 20px 18px}.g{display:grid;grid-template-columns:repeat(15,1f
 import {PHASE_LABEL} from './phases.js';
 import {login,R,onValue,remaining} from './firebase.js';
 const S={meta:{},students:{},board:{},timer:null,q:{}},E=id=>document.getElementById(id);let last='';
-const SP=l=>(l||[]).map(n=>n+'번').join('  ');
+const chip=(n,c='',cur)=>`<span class="chip ${c} ${cur?'cur':''}">${n}</span>`;
 function render(){
- const ph=S.meta.phase||'lobby',rk=ph.slice(0,2),q=S.q[rk],b=S.board,rv=ph==='r1_reveal';
+ const ph=S.meta.phase||'lobby',rk=ph.slice(0,2),q=S.q[rk],b=S.board;
  document.body.classList.toggle('night',ph.startsWith('night'));
  E('ph').textContent=PHASE_LABEL[ph]||'';
- const hl=s=>rv?(b.answer===s?'win':'dim'):'',
-  qc=q?.text?`<div class="q">${q.text}</div><div class="ab"><div class="o ${hl('A')}">A<br>${q.A}</div><div class="o ${hl('B')}">B<br>${q.B}</div></div>`:'';
- const msg=b.msg?`<div class="big">${b.msg}</div>`:'<div class="big">…</div>';
+ const qc=(sm,win)=>q?.text?`<div class="q ${sm?'sm':''}">${q.text}</div><div class="ab">${['A','B'].map(s=>`<div class="o ${s} ${win?(b.answer===s?'win':'lose'):''}"><i>${s}</i>${q[s]}</div>`).join('')}</div>`:'';
+ const teams=(mark)=>b.teams?`<div class="two">${['A','B'].map(s=>`<div class="team ${s} ${mark&&b.answer&&b.answer!==s?'lose':''}"><h3>${s} 진영${mark&&b.answer?(b.answer===s?' · 정답':' · 오답'):''}</h3>${(b.teams[s]||[]).map(n=>chip(n,s)).join('')||'-'}</div>`).join('')}</div>`:'';
+ const sp=b.sp,ord=sp?.order||[],k=sp?.shown||0,cur=ord[k-1],shown=ord.slice(0,k),A=(sp?.A||[]).map(String),B=(sp?.B||[]).map(String);
+ const side=cur==null?'':A.includes(String(cur))?'A':B.includes(String(cur))?'B':'';
  let m='';
- if(ph==='lobby')m='<div class="big">잠시 후 시작합니다</div>';
- else if(ph==='apply')m='<div class="big">역할을 신청하세요</div><div class="mid">신청 결과는 비밀!</div>';
- else if(ph==='rolesReveal')m='<div class="big">역할 카드를 확인하세요</div><div class="mid">절대 옆 사람에게 보이지 마세요</div>';
- else if(ph.endsWith('_question'))m=qc;
- else if(ph.endsWith('_choose'))m=qc+'<div class="mid">선택하세요! (선택 인원은 비밀)</div>';
- else if(ph==='r2_huddle')m=qc+'<div class="mid">진영 작전타임</div>';
- else if(ph==='r3_speak')m=`<div class="mid">발표 순서</div><div class="spk" style="font-size:52px">${SP(b.speakers)}</div>`;
- else if(ph.endsWith('_speak'))m=qc+`<div class="mid">🎤 발표자</div><div class="spk">${SP(b.speakers)}</div>`;
- else if(rv)m=qc+`<div class="mid">정답은 ${b.answer}!</div>`;
- else if(ph==='r1_vote')m=`<div class="big">투표 시간</div><div class="mid">후보: ${SP(b.candidates)}</div>`;
- else if(ph==='r3_vote')m='<div class="big">최종 투표</div><div class="mid">가장 수상한 사람을 지목하세요</div>';
- else if(ph==='r2_jury')m=qc+'<div class="mid">배심원이 판정 중입니다</div>';
- else if(ph.endsWith('_execute')||ph.startsWith('morning'))m=msg;
- else if(ph.startsWith('night'))m='<div class="big">🌙 밤이 되었습니다</div><div class="mid">모두 조용히, 화면을 숨기세요</div>';
- else if(ph==='result')m=`<div class="big">${b.result||'…'}</div>`;
+ if(ph==='lobby')m='<div class="title">UNDERCOVER</div><div class="sub">잠시 후 시작합니다</div>';
+ else if(ph==='apply')m='<div class="title">역할 신청</div><div class="sub">각자 조용히 선택하세요 · 신청 결과는 비밀</div>';
+ else if(ph==='rolesReveal')m='<div class="title">🎭 역할 확인</div><div class="sub">카드를 눌러 확인하고, 절대 보여주지 마세요</div>';
+ else if(ph.endsWith('_choose'))m=qc()+'<div class="sub">선택하세요 · 선택 인원은 비밀</div>';
+ else if(ph==='r2_huddle')m=qc(true)+teams()+'<div class="sub">같은 진영끼리 작전타임</div>';
+ else if(ph==='r3_speak')m=`<div class="cur">${cur?`🎤 <b>${cur}번</b>`:'발표 순서 대기'}</div><div>${shown.map(n=>chip(n,'',String(n)===String(cur))).join('')}</div><div class="sub">${shown.length}/${ord.length}명 공개</div>`;
+ else if(ph.endsWith('_speak'))m=`<div class="q sm">${q?.text||''}</div><div class="cur" style="${side?`color:var(--${side})`:''}">${cur?`🎤 <b style="color:inherit">${cur}번</b>`:'발표자 호명 대기'}</div>`
+  +`<div class="two">${[['A',A],['B',B]].map(([s,l])=>`<div class="team ${s}"><h3>${s} 발표자</h3>${shown.filter(n=>l.includes(String(n))).map(n=>chip(n,s,String(n)===String(cur))).join('')||'<span class="sub">-</span>'}</div>`).join('')}</div>`;
+ else if(ph==='r1_reveal')m=`<div class="title">정답은 <span style="color:var(--${b.answer==='B'?'B':'A'})">${b.answer||'?'}</span></div>`+qc(true,true)+teams(true);
+ else if(ph==='r1_vote')m=`<div class="title">투표 시간</div><div class="sub">오답자 중 ${b.votes||2}명을 지목하세요</div><div>${(b.candidates||[]).map(n=>chip(n)).join('')}</div>`;
+ else if(ph==='r2_jury')m=qc(true)+teams()+'<div class="sub">⚖️ 배심원이 판정 중입니다</div>';
+ else if(ph==='r3_vote')m='<div class="title">최종 투표</div><div class="sub">가장 수상한 사람을 지목하세요</div>';
+ else if(ph.endsWith('_execute')||ph.startsWith('morning'))m=b.msg?`<div class="msg">${b.msg}</div>`:'<div class="title">…</div>';
+ else if(ph.startsWith('night'))m='<div class="title">🌙 밤이 되었습니다</div><div class="sub">모두 조용히 · 화면을 가려 주세요</div>';
+ else if(ph==='result')m=`<div class="msg">${b.result||'…'}</div>`;
  if(m!==last){E('main').innerHTML=m;last=m}
- const ids=Object.keys(S.students).filter(n=>S.students[n].in).sort((a,b)=>a-b),fin=b.finalRoles;
+ const ids=Object.keys(S.students).sort((a,c)=>a-c),fin=b.finalRoles;
  E('g').innerHTML=ids.map(n=>{const s=S.students[n],d=s.alive===false;
-  return `<div class="n ${d?'dead':''}">${n}<small>${fin?fin[n]:(d&&s.revealed)||''}</small></div>`}).join('');
+  return `<div class="n ${d?'dead':''} ${s.in?'':'off'}">${n}<small>${fin?fin[n]||'':(d&&s.revealed)||''}</small></div>`}).join('');
 }
 setInterval(()=>{const t=S.timer,e=E('tm'),r=t?remaining(t):0;e.textContent=t?r:'';e.className=t&&r<=5?'low':''},300);
 (async()=>{await login();
