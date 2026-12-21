@@ -1,6 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>전자칠판</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic+Coding:wght@400;700&display=swap">
 <style>
 :root{--bg:#0b1020;--card:#151b36;--line:#252d56;--tx:#e8ecff;--mu:#8b93b8;--pri:#7c5cff;--A:#22d3ee;--B:#ff8a5b;--bad:#ff4d6d;--ok:#3ddc97}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -43,6 +44,21 @@ button.bB{background:linear-gradient(135deg,#ffa27a,#ff7a45);box-shadow:0 6px 18
 .grid button{box-shadow:none}.face.back{box-shadow:0 0 40px #7c5cff55}
 .n.done{border-color:var(--ok)}.n.done small{color:var(--ok)}
 .rl{display:flex;gap:2vw;flex-wrap:wrap;justify-content:center}.rc{background:var(--card);border:3px solid var(--bad);border-radius:24px;padding:2vh 2.4vw;min-width:14vw;opacity:0;animation:rcin .7s both}.rc b{display:block;font-size:clamp(48px,6vw,96px)}.rc span{font-size:clamp(20px,2.4vw,36px);color:var(--bad);font-weight:800}@keyframes rcin{from{opacity:0;transform:translateY(30px) scale(.8)}to{opacity:1;transform:none}}
+:root{--bg:#050505;--card:#0c0c0c;--line:#2a2a2a;--tx:#ededed;--mu:#8c8c8c;--pri:#ededed;--A:#a5b4fc;--B:#fda4af;--bad:#ff6b6b;--ok:#86efac}
+body{background:#050505!important;color:var(--tx)!important;font-family:'Nanum Gothic Coding','Pretendard Variable',monospace!important;letter-spacing:0!important}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 3px)}
+body.nightbg,body.night{background:#000!important}
+h2,h4{letter-spacing:0!important}
+button{background:transparent;color:var(--pri);border:1px solid var(--pri);border-radius:3px;box-shadow:none;font-family:inherit;font-weight:700}
+button:active{background:var(--pri);color:#000;transform:none}
+button:disabled{background:transparent;color:#5a5a5a;border-color:#2a2a2a;opacity:1;box-shadow:none}
+#ph{background:#0c0c0c;border-radius:3px;border:1px solid #2a2a2a;color:var(--mu)}
+.o{background:#0c0c0c;border:1px solid #2a2a2a;border-radius:4px}.o.win{background:#07150d;border-color:var(--ok)}
+.o.A i,.chip.A{background:transparent;border:1px solid var(--A);color:var(--A)}.o.B i,.chip.B{background:transparent;border:1px solid var(--B);color:var(--B)}
+.team,.rc,.n{background:#0c0c0c;border-radius:4px}.team{border:1px solid #2a2a2a}.team.A{border-color:var(--A)}.team.B{border-color:var(--B)}
+.chip{background:#141414;border-radius:3px}.chip.cur{background:var(--pri);color:#000;box-shadow:none}.cur b{color:var(--pri)}
+.n.dead{background:#050505}.msg::before,.title::before{content:''}
+.gr{color:#4ade80}.n.done{border-color:#4ade80;background:#0a1f12;color:#4ade80}.n.done small{color:#4ade80;font-weight:700}
 </style></head><body>
 <header><span id="ph"></span><span id="tm"></span></header>
 <main id="main"></main><footer><div class="g" id="g"></div></footer>
@@ -64,8 +80,8 @@ function render(){
  const side=cur==null?'':A.includes(String(cur))?'A':B.includes(String(cur))?'B':'';
  let m='';
  if(ph==='lobby')m='<div class="title">UNDERCOVER</div><div class="sub">잠시 후 시작합니다</div>';
- else if(ph==='apply')m=`<div class="title">역할 신청</div><div class="sub">제출 ${Object.keys(S.applied).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명 · 신청 내용은 비밀</div>`;
- else if(ph==='rolesReveal')m=`<div class="title">[[mask]] 역할 확인</div><div class="sub">카드를 눌러 확인하고, 절대 보여주지 마세요 · 확인 ${Object.keys(S.seen).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명</div>`;
+ else if(ph==='apply')m=`<div class="title">역할 신청</div><div class="sub"><b class="gr">제출 ${Object.keys(S.applied).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명</b> · 신청 내용은 비밀</div>`;
+ else if(ph==='rolesReveal')m=`<div class="title">[[mask]] 역할 확인</div><div class="sub">카드를 눌러 확인하고, 절대 보여주지 마세요 · <b class="gr">확인 ${Object.keys(S.seen).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명</b></div>`;
  else if(ph.endsWith('_question'))m=qc()+'<div class="sub">곧 선택이 시작됩니다</div>';
  else if(ph.endsWith('_choose'))m=qc()+'<div class="sub">선택하세요 · 선택 인원은 비밀</div>';
  else if(ph==='r2_huddle')m=qc(true)+teams()+'<div class="sub">같은 진영끼리 작전타임</div>';
