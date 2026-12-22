@@ -85,7 +85,7 @@ const eff=()=>S.priv.awakened?'undercover':S.priv.role==='agent'?'player':S.priv
 const alive=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false&&S.students[n].in);
 const col=s=>s==='A'?'A':'B';
 const chip=(n,c='',cur)=>`<span class="chip ${c} ${String(n)===String(S.me)?'me':''} ${cur?'cur':''}">${nm(n)}</span>`;
-const grid=(list,k,tk=[])=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n),t=tk.includes(String(n))&&i<0;return `<button data-t="${n}" class="${i>=0?'on':''}" ${t?'disabled':''}>${nm(n)}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
+const grid=(list,k,tk=[])=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n),t=tk.includes(String(n))&&i<0;return `<button data-t="${n}" class="${i>=0?'on':''}" ${t?'disabled':''}>${nm(n)}</button>`}).join('')}</div>`;
 const RI=()=>{const r=S.priv.awakened?'undercover':S.priv.role;if(!r)return null;
  const M={undercover:['언더커버 · 잠입 담당','정체를 숨기고 플레이어를 속여서 승리하세요.'],player:['플레이어 · 수사 담당','언더커버를 찾아내어 모두와 함께 승리하세요.'],doctor:['의사 · 구조 담당','밤마다 한 명을 구할 수 있어요. 자신은 제외예요.'],agent:['더블 에이전트 · 대기','각성 전에는 플레이어처럼 행동하고 때를 기다려요.']};
  const [nm,ds]=M[r];return {c:'#ededed',nm,r,ds:S.priv.awakened?'각성했어요. 이제 언더커버로서 플레이어를 속이세요!':ds}};
@@ -105,6 +105,7 @@ function render(){
   $.innerHTML=card(`<h2>${S.pick}번</h2>${S.first?'<p class="mu">처음이에요! 사용할 <b>숫자 4자리</b>를 정하세요. 잊지 마세요.</p><input id="c1" type="tel" maxlength="4" placeholder="숫자 4자리"><input id="c2" type="tel" maxlength="4" placeholder="한 번 더 입력">':'<p class="mu">내 숫자 4자리를 입력하세요.</p><input id="c1" type="tel" maxlength="4" placeholder="숫자 4자리">'}${S.err?`<p style="color:var(--bad)">${S.err}</p>`:''}<button data-login="1">입장</button><button class="ghost" data-back="1">다른 번호</button>`);return}
  const m=S.me,st=S.students[m],ph=S.meta.phase||'lobby',rk=ph.slice(0,2),rd=S.rounds[rk]||{},b=S.board,
   dead=st.alive===false,juror=dead&&st.juror,role=eff(),ri=RI(),q=rd.q,nk=ph.slice(-1),nd=S.night[nk]||{};
+ const full=s=>!(role==='undercover'&&rk==='r1')&&((rd.counts||{})[s]||0)>=(S.meta.cap||99);
  if(S.selPh!==ph){S.sel=[];S.selPh=ph;S.flip=false}
  document.body.classList.toggle('nightbg',ph.startsWith('night'));
  const qv=q?.text?card(`<h4>${q.text}</h4><div class="opt"><i class="A">A</i>${q.A}</div><div class="opt"><i class="B">B</i>${q.B}</div>`):'';
@@ -114,18 +115,18 @@ function render(){
  if(ph==='lobby')h+=card('<h2>입장 완료</h2><p class="mu">선생님이 시작할 때까지 잠시 기다려 주세요.</p>');
  else if(ph==='apply'){const ord=(+S.me%2)?['U','P']:['P','U'],nm={U:T.undercover+' 희망',P:T.player+' 희망'};
   h+=S.wsent?card(`<h2>제출 완료</h2><p class="mu">다음 안내를 기다려 주세요.</p>`):card(`<p class="mu" style="text-align:center">희망 역할을 골라 주세요</p>${ord.map(k=>`<button class="pick ${S.wants===k?'sel':''}" data-w="${k}">${nm[k]}</button>`).join('')}<button class="submit" data-wsend="1" ${S.wants?'':'disabled'}>제출하기</button>`)}
- else if(ph==='rolesReveal')h+=ri?`<p class="mu" style="text-align:center">카드를 눌러 역할을 확인하세요. 다른 사람이 보지 못하게!</p><div class="flip ${S.flip?'on':''}" data-flip="1"><div class="in"><div class="face front">[[mask:64]]<br>눌러서 확인</div><div class="face back">${roleBody(ri,'r1')}</div></div></div><p class="mu" style="text-align:center">확인했다면 다시 눌러 가려 주세요. 이후엔 오른쪽 아래 [[mask]] 버튼으로 볼 수 있어요.</p>`:card('<p class="mu">역할을 받는 중이에요...</p>');
+ else if(ph==='rolesReveal')h+=ri?`<p class="mu" style="text-align:center">카드를 눌러 역할을 확인하세요. 다른 사람이 보지 못하게!</p><div class="flip ${S.flip?'on':''}" data-flip="1"><div class="in"><div class="face front">[[mask:64]]<br>눌러서 확인</div><div class="face back">${roleBody(ri,'r1')}</div></div></div><p class="mu" style="text-align:center">확인했다면 다시 눌러 가려 주세요.<br>이후엔 오른쪽 아래 [[mask]] 버튼으로 볼 수 있어요.</p>`:card('<p class="mu">역할을 받는 중이에요...</p>');
  else if(ph.endsWith('_question'))h+=qv+card('<p class="mu">곧 선택이 시작돼요.</p>');
  else if(ph.endsWith('_choose')){h+=qv;const c=rd.choices?.[m];
-  h+=dead?card('<p class="mu">관전 중이에요. 결과를 지켜보세요.</p>'):c?card(`<h2>선택 완료 <span style="color:var(--${col(c.side)})">${c.side}</span></h2><p class="mu">선택 인원은 모두가 끝난 뒤에 공개돼요.</p>`):`<button class="big bA" data-c="A">A</button><button class="big bB" data-c="B">B</button>`}
- else if(ph==='r2_huddle')h+=qv+teams()+card('<p class="mu">같은 진영끼리 작전타임! 발표자가 누가 될지 몰라요.</p>');
+  h+=dead?card('<p class="mu">관전 중이에요. 결과를 지켜보세요.</p>'):c?card(`<h2>선택 완료 <span style="color:var(--${col(c.side)})">${c.side}</span></h2><p class="mu">선택 인원은 모두가 끝난 뒤에 공개돼요.</p>`):`<button class="big bA" data-c="A" ${full('A')?'disabled':''}>A${full('A')?' · 마감':''}</button><button class="big bB" data-c="B" ${full('B')?'disabled':''}>B${full('B')?' · 마감':''}</button>`}
+ else if(ph==='r2_huddle')h+=qv+teams()+card('<p class="mu">같은 진영끼리 상의하여 발표자를 선정해주세요.</p>');
  else if(ph.endsWith('_speak'))h+=(rk==='r3'?'':qv+teams())+spView();
  else if(ph==='r1_reveal')h+=card(`<h2>정답은 <span style="color:var(--${col(b.answer)})">${b.answer||'?'}</span></h2><p class="mu">내 선택: ${rd.choices?.[m]?.side||'-'}</p>`)+teams(true);
  else if(ph==='r1_vote'||ph==='r3_vote'){
   if(dead&&!juror)h+=card('<p class="mu">관전 중이에요.</p>');
   else if(rd.votes?.[m])h+=card('<h2>투표 완료 [[check]]</h2><p class="mu">결과 발표를 기다려요.</p>');
   else if(b.voteClosed)h+=card('<h2>투표 마감</h2><p class="mu">투표가 마감됐어요.</p>');
-  else{S.k=b.votes||1;const cand=(b.candidates||[]).map(String).filter(n=>n!==String(m));
+  else{const cand=(b.candidates||[]).map(String).filter(n=>n!==String(m));S.k=Math.max(1,Math.min(b.votes||1,cand.length));
    h+=card(`<h2>${ph==='r1_vote'?'오답자 중 ':''}${S.k}명을 지목하세요</h2>${grid(cand,S.k)}<button data-sub="vote" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}}
  else if(ph==='r2_jury'){h+=qv+teams();
   h+=!juror?card('<p class="mu">배심원이 어느 진영이 이겼는지 판정하고 있어요. [[scale]]</p>'):rd.verdict?.[m]?card('<h2>판정 완료 [[check]]</h2>'):card(`<h2>[[scale]] 어느 진영이 더 설득력 있었나요?</h2><button class="bA" data-vd="A">A 진영</button><button class="bB" data-vd="B">B 진영</button>`)}
@@ -133,12 +134,12 @@ function render(){
   const ud=role==='undercover'?nd.picks?.[m]:role==='doctor'?nd.doctor?.[m]:nd.doubt?.[m];
   if(dead)h+=card('<h2>밤이에요</h2><p class="mu">조용히 기다려 주세요.</p>');
   else if(nd.king?.[m]&&ud)h+=card('<h2>제출 완료</h2><p class="mu">화면을 숨기고 기다려 주세요.</p>');
-  else if(!nd.king?.[m]){S.k=1;h+=card(`<h2>오늘의 설득왕</h2><p class="mu">낮의 발표에서 가장 믿을 만했던 사람을 고르세요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="king" ${S.sel.length?'':'disabled'}>다음</button>`)}
+  else if(!nd.king?.[m]){S.k=1;h+=card(`<h2>신뢰의 증표</h2><p class="mu">낮 동안 지켜 본 결과, 가장 믿을 만했던 사람을 고르세요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="king" ${S.sel.length?'':'disabled'}>다음</button>`)}
   else if(role==='undercover'){S.k=picksPerUndercover(S.meta.ucAlive||3);const mates=(S.priv.mates||[]).map(String),taken=mates.flatMap(x=>[...(nd.picks?.[x]||[]),...(nd.draft?.[x]||[])].map(String));
    h+=card(`<h2>${S.k}명 지목</h2><p class="mu">${S.k>1?'누른 순서가 1순위, 2순위예요.':''}</p>${grid(alive().filter(n=>n!==String(m)&&!mates.includes(n)),S.k,taken)}<p class="mu">동료가 고른 사람: ${[...new Set(taken)].map(n=>nm(n)).join(', ')||'아직 없음'}</p><button data-sub="night" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}
   else if(role==='doctor'){S.k=1;h+=card(`<h2>누구를 구할까요?</h2><p class="mu">자기 자신은 고를 수 없어요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doc" ${S.sel.length?'':'disabled'}>제출</button>`)}
   else{S.k=1;h+=card(`<h2>수상한 사람 기록</h2><p class="mu">이 선택은 다른 사람에게 보이지 않아요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doubt" ${S.sel.length?'':'disabled'}>제출</button>`)}}
-  else if(ph.endsWith('_execute')||ph.startsWith('morning'))h+=b.msg?`<div class="msg">${b.msg}</div>`:card('<p class="mu">곧 결과를 발표해요...</p>');
+  else if(ph.endsWith('_execute')||ph.startsWith('morning')){const rs=b.res;h+=rs?card(`<p class="mu" style="letter-spacing:.14em">${rs.night?'지난밤':'사망 발표'}</p><h2 style="font-size:20px;line-height:1.5">${rs.title}</h2><div style="margin-top:10px">${(rs.list||[]).map(x=>`<span class="chip" style="padding:0 12px">${nm(x.n)}${x.role?' · '+x.role:''}</span>`).join('')}</div>${rs.night&&rs.saved?'<p class="mu" style="margin-top:12px">그러나 한 명은 구조되었습니다.</p>':''}`):card(`<h2>${ph.startsWith('morning')?'날이 밝았습니다':'잠시만 기다려 주세요'}</h2><p class="mu dots">결과를 기다리는 중</p>`)}
  else if(ph==='result')h+=`<div class="msg">${b.result||'결과를 기다려요'}</div>`+(b.finalRoles?card(`<h4>모두의 역할</h4>${Object.entries(b.finalRoles).map(([n,r])=>`<span class="chip">${n}<small style="margin-left:4px;font-weight:400">${r}</small></span>`).join('')}`):'');
  if(ri&&PHASES.indexOf(ph)>PHASES.indexOf('rolesReveal'))h+=`<button class="fab" data-show="1">[[mask:26]]</button>`;
  if(S.show&&ri)h+=`<div class="sheet" data-show="1">${card(roleBody(ri,rk))}</div>`;
@@ -169,7 +170,7 @@ $.onclick=async e=>{
   if(S.meta.phase?.startsWith('night')&&eff()==='undercover'&&S.night[S.meta.phase.slice(-1)]?.king?.[S.me])set(R(`night/${S.meta.phase.slice(-1)}/draft/${S.me}`),S.sel);return render()}
  if(d.w){S.wants=d.w;return render()}
  if(d.wsend){await set(R('apply/'+m),S.wants);await set(R('applied/'+m),true);return}
- if(d.c){eff()==='undercover'&&rk==='r1'?await set(R(`rounds/${rk}/choices/${m}`),{side:S.priv.wrong?.r1||d.c}):await chooseSide(rk,m,d.c,S.meta.cap||99);return}
+ if(d.c){eff()==='undercover'&&rk==='r1'?await set(R(`rounds/${rk}/choices/${m}`),{side:S.priv.wrong?.r1||d.c}):await chooseSide(rk,m,d.c,S.meta.cap||99).then(r=>{if(r?.full)alert('그 진영은 이미 가득 찼어요. 다른 쪽을 선택하세요.')});return}
  if(d.sub){const nk=ph.slice(-1);
   if(d.sub==='king'){await set(R(`night/${nk}/king/${m}`),S.sel[0]);S.sel=[];return render()}
   if(d.sub==='doubt'){await set(R(`night/${nk}/doubt/${m}`),S.sel[0]);return}

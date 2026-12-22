@@ -10,9 +10,9 @@ export const PHASES = [
 export const PHASE_LABEL = {
   lobby: '대기', apply: '역할 신청', rolesReveal: '역할 공개',
   r1_choose: '1R 문제·선택', r1_speak: '1R 발표', r1_reveal: '1R 정답 공개',
-  r1_vote: '1R 투표', r1_execute: '1R 처형', night1: '밤 1', morning1: '아침 1',
+  r1_vote: '1R 투표', r1_execute: '1R 사망', night1: '밤 1', morning1: '아침 1',
   r2_choose: '2R 문제·선택', r2_huddle: '2R 작전타임', r2_speak: '2R 발표',
-  r2_jury: '2R 배심원 판정', r2_execute: '2R 처형', night2: '밤 2', morning2: '아침 2',
+  r2_jury: '2R 배심원 판정', r2_execute: '2R 사망', night2: '밤 2', morning2: '아침 2',
   r3_speak: '3R 발표', r3_vote: '3R 최종 투표', result: '결과',
 };
 export const GUIDE = {

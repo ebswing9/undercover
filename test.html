@@ -54,7 +54,7 @@ function run(){
   const side=()=>Math.random()<.5?'A':'B';
   if(ph.endsWith('_choose')&&alive&&!rd.choices?.[n])
    job('c',()=>role==='undercover'&&rk==='r1'?set(R(`rounds/${rk}/choices/${n}`),{side:side()})
-    :chooseSide(rk,n,side(),(S.meta.cap||99)),'선택');
+    :(()=>{const s0=side(),cp=S.meta.cap||99;return chooseSide(rk,n,s0,cp).then(r=>r?.full?chooseSide(rk,n,s0==='A'?'B':'A',cp):r)})(),'선택');
   if((ph==='r1_vote'||ph==='r3_vote')&&(alive||juror)&&!rd.votes?.[n])
    job('v',()=>set(R(`rounds/${rk}/votes/${n}`),shuffle((S.board.candidates||[]).map(String).filter(x=>x!==n)).slice(0,S.board.votes||1)),'투표');
   if(ph==='r2_jury'&&juror){

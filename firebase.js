@@ -5,7 +5,7 @@ import { placeInCap } from './logic.js';
 
 // ★ Firebase 콘솔 > 프로젝트 설정 > 웹 앱의 설정값으로 교체하세요. (로그인 기능은 쓰지 않습니다)
 const config = {
-apiKey: "AIzaSyDKI-61nIeGTBIB3CzcwX4LqPMAbVYF02g",
+  apiKey: "AIzaSyDKI-61nIeGTBIB3CzcwX4LqPMAbVYF02g",
   authDomain: "undercover-31b90.firebaseapp.com",
   databaseURL: "https://undercover-31b90-default-rtdb.firebaseio.com",
   projectId: "undercover-31b90",
@@ -27,8 +27,13 @@ export const stopTimer = () => set(R('timer'), null);
 export const remaining = (t) => (t ? Math.max(0, Math.ceil((t.endAt - now()) / 1000)) : 0);
 
 export async function chooseSide(round, uid, side, cap) {
-  let result;
-  await runTransaction(R(`rounds/${round}/counts`), (cur) => { result = placeInCap(cur, side, cap); return result.counts; });
-  await set(R(`rounds/${round}/choices/${uid}`), { side: result.assigned, forced: result.forced, at: serverTimestamp() });
-  return result;
+  let res;
+  const tr = await runTransaction(R(`rounds/${round}/counts`), (cur) => {
+    const c = { A: cur?.A || 0, B: cur?.B || 0 };
+    if (c[side] >= cap) { res = { full: true }; return; } // 가득 찼으면 중단
+    c[side]++; res = { assigned: side }; return c;
+  });
+  if (!tr.committed || res?.full) return { full: true };
+  await set(R(`rounds/${round}/choices/${uid}`), { side, at: serverTimestamp() });
+  return { assigned: side };
 }
