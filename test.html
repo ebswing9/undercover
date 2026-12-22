@@ -6,7 +6,7 @@ body{font-family:system-ui,sans-serif;max-width:640px;margin:auto;padding:14px;b
 button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:#4b5bdc;color:#fff;margin:2px;cursor:pointer}
 button.r{background:#ef476f}button:disabled{opacity:.4}input,select{font:inherit;padding:6px;border:1px solid #bbc;border-radius:6px}
 .w{background:#ffd166;padding:10px;border-radius:8px;font-weight:700}#log{font-size:12px;color:#556;line-height:1.5}
-</style></head><body>
+</style><link rel="stylesheet" href="./ui.css"></head><body>
 <h2>가상 학생 테스트</h2><div class="c" id="top"></div>
 <div class="c"><b>① 명단 만들기</b> (실제 수업에서는 관리자 화면에 이름을 붙여넣는 단계)<br>
  학생 수 <input id="cnt" type="number" value="28" style="width:60px">명 <button id="mk">가짜 명단 만들기</button>
@@ -61,6 +61,8 @@ function run(){
    if(!rd.verdict?.[n])job('j',()=>set(R('rounds/r2/verdict/'+n),side()),'판정');
    if(Math.random()<.01)job('q',()=>push(R('rounds/r2/jq'),{from:n,text:'근거가 뭔가요?'}),'질문')}
   if(ph.startsWith('night')&&alive){
+   if(!nd.king?.[n])job('k',()=>set(R(`night/${nk}/king/${n}`),shuffle(aliveN().filter(x=>x!==n))[0]),'설득왕');
+   if(role!=='undercover'&&role!=='doctor'&&!nd.doubt?.[n])job('w',()=>set(R(`night/${nk}/doubt/${n}`),shuffle(aliveN().filter(x=>x!==n))[0]),'의심 기록');
    if(role==='undercover'&&!nd.picks?.[n]){const k=picksPerUndercover(S.meta.ucAlive||3),mates=(pv.mates||[]).map(String);
     if(k)job('p',()=>set(R(`night/${nk}/picks/${n}`),shuffle(aliveN().filter(x=>x!==n&&!mates.includes(x))).slice(0,k)),'지목')}
    if(role==='doctor'&&!nd.doctor?.[n])job('d',()=>set(R(`night/${nk}/doctor/${n}`),shuffle(aliveN().filter(x=>x!==n))[0]),'구조 선택')}

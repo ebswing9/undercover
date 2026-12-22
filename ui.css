@@ -1,0 +1,27 @@
+/* 공통 디자인 레이어: 간격 8px 단위, 면(surface) 3단계, 모서리 6px, 글자 크기 규칙 */
+:root{--bg:#060607;--sf1:#0e0e10;--sf2:#141417;--sf3:#1c1c21;--bd:#26262b;--bd2:#3a3a42;--tx:#ececee;--mu:#8b8b93;--pri:#ececee;--A:#a5b4fc;--B:#fda4af;--J:#fcd34d;--bad:#ff6b6b;--ok:#4ade80;--card:#0e0e10;--line:#26262b;--r:6px}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg)!important;color:var(--tx)!important;line-height:1.55;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+::selection{background:#ececee;color:#000}
+button{min-height:44px;border-radius:var(--r);transition:background .15s,color .15s,border-color .15s,transform .08s,box-shadow .15s}
+@media(hover:hover){button:not(:disabled):hover{background:#ffffff12}}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+input,select,textarea{border:1px solid var(--bd);border-radius:var(--r);transition:border-color .15s}input:focus,select:focus,textarea:focus{border-color:var(--bd2)}
+/* 학생 */
+.card{background:var(--sf1);border:1px solid var(--bd);border-radius:var(--r);padding:20px;margin:14px 0}
+.card h2{font-size:21px;line-height:1.3;margin:0 0 8px}.card p{margin:6px 0}.mu{color:var(--mu);font-size:13px;line-height:1.6}
+.top{padding:6px 2px 12px}.pill{background:var(--sf1);border:1px solid var(--bd);border-radius:var(--r);padding:7px 12px}
+.grid{gap:8px}.grid button{min-height:48px;background:var(--sf2);border:1px solid var(--bd)}.grid button.on{background:var(--pri);color:#000;border-color:var(--pri)}
+.chip{border-radius:var(--r);min-height:34px}.big{min-height:84px;font-size:30px;letter-spacing:.04em}
+.sheet{backdrop-filter:blur(6px)}.sheet .card{border-color:var(--bd2);box-shadow:0 20px 60px #000}
+.fab,.lo{border-radius:var(--r)}.face.back{background:var(--sf1);border-radius:var(--r)}
+@keyframes blink{50%{opacity:0}}.title::after{content:'_';margin-left:.08em;animation:blink 1.1s steps(1) infinite;color:var(--mu)}
+/* 칠판 */
+div.o,.col,.spot,.rc,.n,#ph{border-radius:var(--r)}div.o,.col,.n,#ph{background:var(--sf1)}
+/* 관리자 */
+.c{background:var(--sf2);border:1px solid var(--bd2);border-radius:var(--r);padding:18px 20px;margin:14px 0;box-shadow:none}
+.hero{position:sticky;top:8px;z-index:10;box-shadow:0 14px 34px #000c}
+table{border-spacing:0}th{font-size:12px;letter-spacing:.06em;color:var(--mu)}td{border-bottom:1px solid var(--bd)}tr:nth-child(even)>td{background:#ffffff05}
+button.o{background:var(--sf3);color:var(--tx);border:1px solid var(--bd2)}button.o:disabled{color:#5a5a62;border-color:var(--bd)}
+.w{border-radius:var(--r)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

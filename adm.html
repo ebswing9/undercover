@@ -35,7 +35,13 @@ button.o{background:transparent;color:var(--mu);border:1px solid #2a2a2a;box-sha
 .hero .barp i{background:var(--pri)}.hero .barp{background:#1c1c1c}.glow{animation:gl2 1.2s infinite}@keyframes gl2{50%{box-shadow:0 0 0 3px #ededed33,0 0 20px #ededed77}}
 button.o:disabled,button.r:disabled{color:#5a5a5a;border-color:#2a2a2a}
 .gr{color:#4ade80}
-</style></head><body><div id="app"></div>
+body{background:#080809}
+.c{background:#17171a;border:1px solid #34343a;border-radius:6px;padding:16px 18px;margin:14px 0}
+button{margin:4px 8px 4px 0}td,th{padding:8px 10px}input,select,textarea{background:#0e0e10;border:1px solid #3a3a40;margin:3px 6px 3px 0}
+.rl-undercover{color:#ff6b6b;border-color:#ff6b6b}.rl-agent{color:#c4b5fd;border-color:#c4b5fd}.rl-doctor{color:#4ade80;border-color:#4ade80}.rl-player{color:#bdbdbd}
+.hero .ctl{gap:12px}.hero .row{margin-bottom:4px}
+[data-g="next"] [data-a="next"]:not(:disabled),[data-g="assign"] [data-a="assign"]:not(:disabled),[data-g="spk"] [data-a="spk"],[data-g="spnext"] [data-a="spnext"]:not(:disabled),[data-g="vclose"] [data-a="vclose"]:not(:disabled),[data-g="night"] [data-a="night"],[data-g="announce"] [data-a="announce"]:not(:disabled),[data-g="notice"] [data-a="notice"]:not(:disabled),[data-g="final"] [data-a="final"]:not(:disabled){animation:gl2 1.2s infinite}
+</style><link rel="stylesheet" href="./ui.css"></head><body><div id="app"></div>
 <script type="module">
 import {TERMS as T} from './terms.js';
 import {PHASE_LABEL,GUIDE,nextPhase,prevPhase} from './phases.js';
@@ -48,7 +54,7 @@ const S={meta:{},students:{},private:{},secret:{},apply:{},claims:{},roster:{},k
 const U=(k,d='')=>S.ui[k]||d,roles=()=>S.secret.roles||{},nums=()=>Object.keys(S.students).filter(n=>S.students[n].in).sort((a,b)=>a-b);
 const isAlive=n=>S.students[n]?.alive!==false,aliveIds=()=>nums().filter(isAlive);
 const isUC=n=>roles()[n]==='undercover'||(roles()[n]==='agent'&&S.meta.awakened);
-const rkOf=p=>p.slice(0,2),lbl=n=>n+'번',RN={undercover:T.undercover,player:T.player,doctor:T.doctor,agent:T.agent};
+const rkOf=p=>p.slice(0,2),lbl=n=>S.roster[n]?S.roster[n]+'('+n+')':n+'번',RN={undercover:T.undercover,player:T.player,doctor:T.doctor,agent:T.agent};
 const inp=(id,d,w=60)=>`<input id="${id}" style="width:${w}px" value="${U(id,d)}">`;
 
 // ---------- 동작 ----------
@@ -56,7 +62,7 @@ async function go(ph){
  const rk=rkOf(ph),q=(S.secret.questions||{})[rk]||{};
  if((ph.endsWith('_choose')||ph.endsWith('_question'))&&(!q.text||!q.A||!q.B||(rk==='r1'&&!['A','B'].includes(q.answer)))){alert((rk==='r1'?'1':'2')+'라운드 문제가 저장되지 않았어요. 대기 단계의 문제 등록에서 질문·보기'+(rk==='r1'?'·정답(A/B)':'')+'을 입력하고 [저장]을 누르세요.');return}
  await update(R('meta'),{phase:ph,...(S.meta.startedAt||ph==='lobby'?{}:{startedAt:Date.now()})});
- await push(R('log'),{ph,at:Date.now()});await W('did/'+ph,null);
+ await push(R('log'),{ph,at:Date.now()});await W('did/'+ph,null);await update(R('board'),{notice:null});delete S.ui.ex;
  if(ph.endsWith('_choose')||ph.endsWith('_question')){
   await W('rounds/'+rk,{q:{text:q.text||'',A:q.A||'',B:q.B||''}});
   await update(R('board'),{speakers:null,answer:null,candidates:null,msg:null,res:null,sp:null,teams:null,jury:null});
@@ -66,10 +72,10 @@ async function go(ph){
  if(ph.startsWith('night')){await W('night/'+ph.slice(-1),null);await update(R('board'),{msg:null,res:null})}
  if(ph==='r1_reveal'){const f=S.rounds.r1?.final||{};await update(R('board'),{answer:q.answer,candidates:wrongList(f,q.answer).filter(isAlive),votes:2,speakers:null})}
  if(ph==='r3_speak')await update(R('board'),{sp:null,speakers:null,teams:null,msg:null,res:null});
- if(ph==='r3_vote')await update(R('board'),{candidates:aliveIds(),votes:+U('k3',3),speakers:null,voteClosed:null});
- if(ph.endsWith('_vote')&&ph!=='r3_vote'||ph==='r2_jury')await update(R('board'),{speakers:null,voteClosed:null});
+ if(ph==='r3_vote')await update(R('board'),{candidates:aliveIds(),votes:+U('k3',3),speakers:null,voteClosed:null,sure:null,revote:null});
+ if(ph.endsWith('_vote')&&ph!=='r3_vote'||ph==='r2_jury')await update(R('board'),{speakers:null,voteClosed:null,sure:null,revote:null});
 }
-async function kill(ids,reveal,silent){
+async function kill(ids,reveal,silent){ids=[...ids].sort((a,b)=>a-b);
  const up={},names=[];
  for(const n of ids){const r=roles()[n];up[`students/${n}/alive`]=false;
   up[`students/${n}/juror`]=!(r==='undercover'||(r==='agent'&&S.meta.awakened));
@@ -94,6 +100,13 @@ async function act(d,el){
   ['rounds','night','board','timer','speakers','killLog','apply','applied','seen','private','log'].forEach(k=>up[k]=null);up['secret/roles']=null;
   Object.keys(S.students).forEach(n=>{up[`students/${n}/alive`]=true;up[`students/${n}/juror`]=null;up[`students/${n}/revealed`]=null});
   await update(R(''),up);S.ui={};alert('초기화했어요. 대기 단계부터 다시 시작하세요.')}
+ if(a==='king')await update(R('meta'),{showKing:!S.meta.showKing});
+ if(a==='revote'){const k=S.board.revote?(S.board.votes||2):(rk==='r3'?+U('k3',3):2),sure=(S.board.sure||[]).map(String),t=tally(rd.votes||{},k);
+  await W(`rounds/${rk}/votes`,null);delete S.ui.ex;await update(R('board'),{candidates:t.tied,votes:t.need,sure:sure.concat(t.winners),revote:(S.board.revote||0)+1,voteClosed:null})}
+ if(a==='notice'){await update(R('board'),{notice:d.t});await W('did/'+ph+'/notice',true)}
+ if(a==='spman'){const A=U('maA').split(/[ ,]+/).filter(Boolean),B=U('maB').split(/[ ,]+/).filter(Boolean),order=[];
+  for(let i=0;i<Math.max(A.length,B.length);i++){if(A[i])order.push(A[i]);if(B[i])order.push(B[i])}
+  await update(R('board'),{sp:{A,B,order,shown:0},speakers:[]});await W('speakers/history',[...new Set([...(S.spk.history||[]),...A,...B])])}
  if(a==='vclose'){await update(R('board'),{voteClosed:true});await W('did/'+ph+'/vclose',true)}
  if(a==='saveros'){const L=U('rost').split('\n').map(s=>s.trim()).filter(Boolean),up={};
   L.forEach((l,i)=>{const p=l.split(/\t|,/).map(s=>s.trim()),two=p.length>1&&/^\d+$/.test(p[0]),n=two?p[0]:String(i+1);
@@ -129,16 +142,16 @@ async function act(d,el){
  if(a==='side'){await W('did/'+ph+'/side',true);const f=rd.final||{};await kill(aliveIds().filter(n=>f[n]===d.s),d.v==='1')}
  if(a==='night'){const k=ph.slice(-1),nd=S.night[k]||{},uc=aliveIds().filter(isUC),
    cands=aliveIds().filter(n=>!isUC(n)),docId=aliveIds().find(n=>roles()[n]==='doctor'),
-   t=mergePicks(nd.picks||{},uc,cands);await W(`night/${k}/result`,resolveNight(t,docId?(nd.doctor||{})[docId]:null))}
+   t=mergePicks(nd.picks||{},uc,cands);await W(`night/${k}/result`,{...resolveNight(t,docId?(nd.doctor||{})[docId]:null),doc:(docId?(nd.doctor||{})[docId]:null)||null})}
  if(a==='announce'){const r=S.night[ph.slice(-1)]?.result;if(!r)return;await W('did/'+ph+'/announce',true);
   if(r.dead?.length)await kill(r.dead,false,true);
-  await update(R('board'),{res:{title:'밤사이 '+(r.dead||[]).length+'명이 사망했습니다',list:(r.dead||[]).map(n=>({n})),saved:r.saved||null,night:true},msg:`밤사이 ${(r.dead||[]).map(lbl).join(', ')||'아무도 '} 사망했습니다.${r.saved?' 한 명은 구조되었습니다.':''}`})}
+  await update(R('board'),{res:{title:'밤사이 '+(r.dead||[]).length+'명이 사망했습니다',list:(r.dead||[]).map(n=>({n})),saved:r.saved||null,night:true,kingTop:S.meta.showKing?Object.entries(Object.values(S.night[ph.slice(-1)]?.king||{}).reduce((a,t)=>(a[t]=(a[t]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,c])=>({n,c})):null},msg:`밤사이 ${(r.dead||[]).map(lbl).join(', ')||'아무도 '} 사망했습니다.${r.saved?' 한 명은 구조되었습니다.':''}`})}
  if(a==='awaken'){const id=nums().find(n=>roles()[n]==='agent');await update(R('meta'),{awakened:true});await update(R('private/'+id),{awakened:true})}
  if(a==='final'){await W('did/'+ph+'/final',true);const ids=(U('ex')||document.getElementById('ex').dataset.s).split(/[ ,]+/).filter(Boolean),all=nums(),
    ucs=all.filter(n=>roles()[n]==='undercover'),ag=all.find(n=>roles()[n]==='agent'),
    caught=ucs.filter(n=>!isAlive(n)||ids.includes(n)).length,
    res=finalResult({caught,awakened:!!S.meta.awakened,agentCaught:ids.includes(ag)});
-  await update(R('board'),{result:{players:'플레이어 승리!',draw:'무승부',undercover:'언더커버 승리!'}[res],finalRoles:Object.fromEntries(all.map(n=>[n,RN[roles()[n]]]))})}
+  await update(R('board'),{finalStat:{total:ucs.length,caught,alive:ucs.length-caught},result:{players:'플레이어 승리!',draw:'무승부',undercover:'언더커버 승리!'}[res],finalRoles:Object.fromEntries(all.map(n=>[n,RN[roles()[n]]]))})}
  if(a==='claim'){const c=S.claims[d.n],old=S.students[d.n].uid;
   if(S.private[old]){await W('private/'+c.uid,S.private[old]);await W('private/'+old,null)}
   await W(`students/${d.n}/uid`,c.uid);await W('claims/'+d.n,null)}
@@ -147,8 +160,8 @@ async function act(d,el){
 }
 
 // ---------- 화면 ----------
-function execBox(k,ph){const v=S.rounds[rkOf(ph)]?.votes||{},t=tally(v,k),sug=t.winners.join(',');
- return `제출 ${Object.keys(v).length}/${aliveIds().length}명 · 득표: ${t.rank.map(r=>r[0]+'번 '+r[1]).join(' / ')}<br>${t.tied.length?`<span class="late">동점: ${t.tied.join(',')} 중 ${t.need}명 선택</span><br>`:''}대상: <input id="ex" data-s="${sug}" value="${U('ex',sug)}"> <small>${cnt((U('ex')||sug).split(/[ ,]+/).filter(Boolean))}</small><br>`}
+function execBox(k,ph){const rk=rkOf(ph),v=S.rounds[rk]?.votes||{},sure=(S.board.sure||[]).map(String),kk=S.board.revote?(S.board.votes||k):k,t=tally(v,kk),sug=sure.concat(t.winners).join(','),vot=aliveIds().length+(rk==='r3'?nums().filter(n=>S.students[n].alive===false&&S.students[n].juror).length:0);
+ return `${S.board.revote?`<b>재투표 ${S.board.revote}차</b> · 확정: ${sure.join(', ')||'-'}<br>`:''}제출 <b class="gr">${Object.keys(v).length}/${vot}명</b> · 득표: ${t.rank.map(r=>r[0]+'번 '+r[1]).join(' / ')||'-'}<br>${t.tied.length?`<span class="late">동점: ${t.tied.join(',')} 중 ${t.need}명 필요</span> <button data-a="revote">동점자 재투표</button><br>`:''}대상: <input id="ex" data-s="${sug}" value="${U('ex',sug)}"> <small>${cnt((U('ex')||sug).split(/[ ,]+/).filter(Boolean))}</small><br>`}
 function panel(ph){const dn=k=>!!(S.did?.[ph]||{})[k],rk=rkOf(ph),rd=S.rounds[rk]||{},q=(S.secret.questions||{})[rk]||{};
  if(ph==='lobby'){const Q=S.secret.questions||{r1:{},r2:{}},s=S.meta.settings||{};
   return `<b>0) 학생 명단</b> 엑셀·한글 등에서 이름 열을 복사해 붙여넣기 (한 줄에 한 명, 위에서부터 1번, 2번…) 명단 ${Object.keys(S.students).length}명 · 입장 ${nums().length}명<br><textarea id="rost" rows="4" style="width:95%">${U('rost')}</textarea><br><button data-a="saveros">명단 저장</button><hr><b>1) 문제 등록</b><br>1R 질문 ${inp('q1t',Q.r1?.text,260)} A ${inp('q1a',Q.r1?.A,90)} B ${inp('q1b',Q.r1?.B,90)} 정답 <select id="q1ans"><option value="">선택</option><option ${Q.r1?.answer==='A'?'selected':''}>A</option><option ${Q.r1?.answer==='B'?'selected':''}>B</option></select><br>2R 질문 ${inp('q2t',Q.r2?.text,260)} A ${inp('q2a',Q.r2?.A,90)} B ${inp('q2b',Q.r2?.B,90)}<br>상한: 1R ${inp('cap1',s.cap1??.6,40)} 2R ${inp('cap2',s.cap2??.5,40)} <button data-a="saveq">저장</button> <small>${Q.r1?.text?'저장됨: 1R “'+Q.r1.text+'” 정답 '+(Q.r1.answer||'미지정'):'1R 저장 안 됨'} / ${Q.r2?.text?'2R “'+Q.r2.text+'”':'2R 저장 안 됨'}</small><br>입장 ${nums().length}명 — 모두 입장하면 ▶로 '역할 신청' 단계로 넘어가세요.`}
@@ -159,15 +172,29 @@ function panel(ph){const dn=k=>!!(S.did?.[ph]||{})[k],rk=rkOf(ph),rd=S.rounds[rk
  if(ph.endsWith('_speak')){const sp=S.board.sp,ord=sp?.order||[],k=sp?.shown||0,n=aliveIds().length;
   const ctl=rk==='r3'?`생존 ${n}명 · 남은 시간(초) ${inp('r3sec',600)} → 1인 약 <b>${r3PerPerson(+U('r3sec',600),n)}</b>초 <button data-a="spk3">호명 순서 추첨</button>`
    :`진영별 ${inp('spn',3,36)}명 <button data-a="spk">추첨</button> <button class="o" data-a="more" data-s="A">A +1</button><button class="o" data-a="more" data-s="B">B +1</button>`;
-  return ctl+(sp?`<br>A: ${(sp.A||[]).join(', ')||'-'} / B: ${(sp.B||[]).join(', ')||'-'}<br>공개 ${k}/${ord.length}명 · 현재 발표자 <b>${ord[k-1]||'-'}</b>번 <button data-a="spnext" ${k>=ord.length?'disabled':''}>다음 발표자 공개 ▶</button>`:'')}
- if(ph==='r1_vote'||ph==='r1_execute')return `<button data-a="vclose" ${dn('vclose')?'disabled':''}>투표 마감 (칠판·학생에게 안내)</button> ${S.board.voteClosed?'<small>마감됨</small>':''}<br>`+execBox(2,ph)+`<button class="r" data-a="exec" data-v="1" ${dn('exec')?'disabled':''}>처형(정체 공개)</button><button class="o" data-a="exec" data-v="0" ${dn('exec')?'disabled':''}>처형(비공개)</button>`;
- if(ph==='r2_jury'){const v=Object.values(rd.verdict||{}),jr=nums().filter(n=>S.students[n].alive===false&&S.students[n].juror),miss=jr.filter(n=>!(rd.verdict||{})[n]);return `배심원 <b>${jr.length}명</b> · 판정 완료 <b>${jr.length-miss.length}명</b>${miss.length?' · 아직: '+miss.join(', ')+'번':' · <span class="gr">전원 완료</span>'}<br>판정 A ${v.filter(x=>x==='A').length} / B ${v.filter(x=>x==='B').length}`}
- if(ph==='r2_execute'){const v=Object.values(rd.verdict||{}),a=v.filter(x=>x==='A').length,b=v.length-a;return `판정 A ${a} / B ${b} → 제안: ${a===b?'동점(직접 결정)':a>b?'B':'A'} 진영 처형<br>${['A','B'].map(s=>`${s} 진영 <small>(${cnt(aliveIds().filter(n=>(rd.final||{})[n]===s))})</small> <button class="r" data-a="side" data-s="${s}" data-v="1" ${dn('side')?'disabled':''}>처형(공개)</button><button class="o" data-a="side" data-s="${s}" data-v="0" ${dn('side')?'disabled':''}>${s}(비공개)</button>`).join('')}`}
- if(ph.startsWith('night')){const nd=S.night[ph.slice(-1)]||{},r=nd.result;return `언더커버 제출 ${Object.keys(nd.picks||{}).length}/${aliveIds().filter(isUC).length} · 의사 제출 ${Object.keys(nd.doctor||{}).length}/1<br><small>${Object.entries(nd.picks||{}).map(([n,t])=>`${n}번→${[].concat(t).join(',')}`).join(' / ')||'-'} · 의사: ${Object.entries(nd.doctor||{}).map(([n,t])=>`${n}번→${t}번`).join(',')||'-'}</small><br><button data-a="night">결과 계산(미리보기)</button> ${r?`<br>지목: ${r.targets.map(lbl)} · 구조: ${r.saved||'없음'} → 사망: ${(r.dead||[]).map(lbl).join(', ')||'없음'}`:''}`}
- if(ph.startsWith('morning')){const r=S.night[ph.slice(-1)]?.result;return r?`사망 ${(r.dead||[]).map(lbl).join(', ')||'없음'} / 구조 ${r.saved||'없음'}<br><button data-a="announce" ${dn('announce')?'disabled':''}>발표(칠판 표시·사망 처리)</button>`:'밤 단계에서 결과를 계산하세요.'}
- if(ph==='r3_vote')return `지목 수(학생에게 보임) ${inp('k3',3,36)} (단계 진입 때 반영)<br>`+execBox(+U('k3',3),ph)+`<button data-a="vclose" ${dn('vclose')?'disabled':''}>투표 마감</button><button class="r" data-a="final" ${dn('final')?'disabled':''}>최종 판정 계산</button>`;
+  return ctl+(rk!=='r3'?`<br>수동 지정 · A ${inp('maA','',90)} B ${inp('maB','',90)} <small>(번호를 쉼표로)</small> <button class="o" data-a="spman">적용</button>`:'')+(sp?`<br>A: ${(sp.A||[]).join(', ')||'-'} / B: ${(sp.B||[]).join(', ')||'-'}<br>공개 ${k}/${ord.length}명 · 현재 발표자 <b>${ord[k-1]||'-'}</b>번 <button data-a="spnext" ${k>=ord.length?'disabled':''}>다음 발표자 공개 ▶</button>`:'')}
+if(ph==='r1_vote')return `${S.board.voteClosed?'<small>투표 마감됨</small>':`<button data-a="vclose">투표 마감</button>`}<br>`+execBox(2,ph);
+ if(ph==='r1_execute')return execBox(2,ph)+`처형 방식: <button class="r" data-a="exec" data-v="1" ${dn('exec')?'disabled':''}>정체 공개하고 처형</button><button class="o" data-a="exec" data-v="0" ${dn('exec')?'disabled':''}>비공개로 처형</button>`;
+if(ph==='r2_jury'){const v=Object.values(rd.verdict||{}),jr=nums().filter(n=>S.students[n].alive===false&&S.students[n].juror),miss=jr.filter(n=>!(rd.verdict||{})[n]);return `배심원 <b>${jr.length}명</b> · 판정 완료 <b class="gr">${jr.length-miss.length}명</b>${miss.length?' · 아직: '+miss.join(', ')+'번':' · <span class="gr">전원 완료</span>'}<br>판정 A ${v.filter(x=>x==='A').length} / B ${v.filter(x=>x==='B').length}<br><button data-a="notice" data-t="배심원 판정이 완료되었습니다" ${dn('notice')?'disabled':''}>판정 완료 안내 (칠판에 띄우기)</button>`}
+if(ph==='r2_execute'){const v=Object.values(rd.verdict||{}),a=v.filter(x=>x==='A').length,b=v.length-a,win=a>b?'A':b>a?'B':null,los=win?(win==='A'?'B':'A'):null,btn=s=>`<div>${s} 진영 <small>(${cnt(aliveIds().filter(n=>(rd.final||{})[n]===s))})</small> <button class="r" data-a="side" data-s="${s}" data-v="1" ${dn('side')?'disabled':''}>정체 공개하고 처형</button><button class="o" data-a="side" data-s="${s}" data-v="0" ${dn('side')?'disabled':''}>비공개로 처형</button></div>`;return `판정 A ${a} / B ${b} → ${win?`<b>${win} 진영 승리</b> · ${los} 진영 처형`:'<span class="late">동점! 처형할 진영을 직접 고르세요</span>'}<br>`+(win?btn(los):btn('A')+btn('B'))}
+if(ph.startsWith('night')){const nd=S.night[ph.slice(-1)]||{},r=nd.result,ucs=aliveIds().filter(isUC),doc=aliveIds().find(n=>roles()[n]==='doctor'),pk=Object.keys(nd.picks||{}).length,dv=Object.keys(nd.doctor||{}).length;return `언더커버 제출 <b>${pk}/${ucs.length}</b> · 의사 <b>${doc?dv+'/1':'사망'}</b> · 설득왕 선택 <b>${Object.keys(nd.king||{}).length}/${aliveIds().length}</b><br><button class="o" data-a="king">설득왕 결과 칠판 공개: ${S.meta.showKing?'켜짐':'꺼짐'}</button><br><small>${Object.entries(nd.picks||{}).map(([n,t])=>`${n}번→${[].concat(t).join(',')}`).join(' / ')||'-'} · 의사: ${Object.entries(nd.doctor||{}).map(([n,t])=>`${n}번→${t}번`).join(',')||'-'}</small><br><button data-a="night">결과 계산(미리보기)</button>${r?`<br>지목: ${r.targets.map(lbl).join(', ')} · 구조: ${r.saved?'<b class="gr">성공 ('+r.saved+'번)</b>':r.doc?'<b class="late">실패</b>':'없음 (의사 사망·미제출)'} → 사망: <b class="late">${(r.dead||[]).map(lbl).join(', ')||'없음'}</b>`:''}`}
+if(ph.startsWith('morning')){const r=S.night[ph.slice(-1)]?.result;return r?`사망 <b class="late">${(r.dead||[]).map(lbl).join(', ')||'없음'}</b> / 구조 ${r.saved?'<b class="gr">성공</b>':r.doc?'<b class="late">실패</b>':'없음'}<br><button data-a="announce" ${dn('announce')?'disabled':''}>발표(칠판 표시·사망 처리)</button>`:'밤 단계에서 결과를 계산하세요.'}
+if(ph==='r3_vote')return `지목 수(학생에게 보임) ${inp('k3',3,36)} (단계 진입 때 반영)<br>`+(S.board.voteClosed?'<small>투표 마감됨</small>':`<button data-a="vclose">투표 마감</button>`)+'<br>'+execBox(+U('k3',3),ph)+`<button class="r" data-a="final" ${S.board.voteClosed&&!dn('final')?'':'disabled'}>최종 판정 계산</button>`;
  if(ph==='result')return `결과: <b>${S.board.result||'(r3_vote에서 최종 판정 계산)'}</b>`;
  return '';}
+function glowKey(ph){const d=S.did[ph]||{},rd=S.rounds[rkOf(ph)]||{},nd=S.night[ph.slice(-1)]||{},nIn=nums().length,al=aliveIds().length,jr=nums().filter(n=>S.students[n].alive===false&&S.students[n].juror).length,sp=S.board.sp,vc=S.board.voteClosed;
+ if(ph==='apply')return d.assign?'next':(nIn&&Object.keys(S.applied).length>=nIn?'assign':'');
+ if(ph==='rolesReveal')return nIn&&Object.keys(S.seen).length>=nIn?'next':'';
+ if(ph.endsWith('_choose'))return al&&Object.keys(rd.choices||{}).length>=al?'next':'';
+ if(ph.endsWith('_speak'))return !sp?'spk':(sp.shown||0)<(sp.order||[]).length?'spnext':'next';
+ if(ph==='r1_vote')return vc?'next':(al&&Object.keys(rd.votes||{}).length>=al?'vclose':'');
+ if(ph==='r1_execute')return d.exec?'next':'';
+ if(ph.startsWith('night')){if(nd.result)return 'next';const u=aliveIds().filter(isUC).length,doc=aliveIds().some(n=>roles()[n]==='doctor');return u&&Object.keys(nd.king||{}).length>=al&&Object.keys(nd.picks||{}).length>=u&&(!doc||Object.keys(nd.doctor||{}).length>=1)?'night':''}
+ if(ph.startsWith('morning'))return d.announce?'next':(nd.result?'announce':'');
+ if(ph==='r2_jury')return jr&&Object.keys(rd.verdict||{}).length>=jr?(d.notice?'next':'notice'):'';
+ if(ph==='r2_execute')return d.side?'next':'';
+ if(ph==='r3_vote')return d.final?'next':vc?'final':(al&&Object.keys(rd.votes||{}).length>=al+jr?'vclose':'');
+ return ''}
 function render(){
  if(!S.ok||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
  const ph=S.meta.phase||'lobby',al=nums().filter(n=>roles()[n]==='agent'&&isAlive(n)).length>0,
@@ -181,8 +208,8 @@ function render(){
  for(const n in S.claims)h+=`<div class="w">${n}번 중복 접속 요청 <button data-a="claim" data-n="${n}">승인</button></div>`;
  {const Qs=S.secret.questions||{};if(['lobby','apply','rolesReveal'].includes(ph)&&!(Qs.r1?.text&&Qs.r1?.A&&Qs.r1?.B&&['A','B'].includes(Qs.r1?.answer)&&Qs.r2?.text))h+=`<div class="w">⚠ 문제가 아직 저장되지 않았어요. 대기 단계에서 1·2라운드 문제를 입력하고 [저장]을 누르세요.</div>`}
  h+=`<div class="c">${panel(ph)}</div><div class="c"><b>명단 (전체 ${Object.keys(S.students).length}명 · 입장 ${nums().length}명)</b> <small>● 입장 ○ 아직 · 게임 생존 ${aliveIds().length}명 · 언더커버 생존 ${aliveIds().filter(isUC).length}명</small><table><tr><th>번호<th>이름<th>입장<th>신청<th>역할<th>상태<th>코드</tr>`
- +Object.keys(S.students).sort((a,b)=>a-b).map(n=>`<tr><td>${n}<td>${S.roster[n]||''}<td>${S.students[n].in?'<span class="gr">●</span>':'○'}<td>${S.apply[n]||''}<td><select data-role="${n}"><option value="" ${roles()[n]?'':'selected'}>미배정</option>${['undercover','player','doctor','agent'].map(r=>`<option value="${r}" ${roles()[n]===r?'selected':''}>${RN[r]}</option>`).join('')}</select><td><button class="${isAlive(n)?'o':'r'}" data-a="live" data-n="${n}">${isAlive(n)?'생존':'사망'}</button><td><button class="o" data-a="rc" data-n="${n}">초기화</button></tr>`).join('')+`</table></div>`;
- if(h===S._last)return;S._last=h;$.innerHTML=h;
+ +Object.keys(S.students).sort((a,b)=>a-b).map(n=>`<tr><td>${n}<td>${S.roster[n]||''}<td>${S.students[n].in?'<span class="gr">●</span>':'○'}<td>${S.apply[n]||''}<td><select data-role="${n}" class="rl-${roles()[n]||'x'}"><option value="" ${roles()[n]?'':'selected'}>미배정</option>${['undercover','player','doctor','agent'].map(r=>`<option value="${r}" ${roles()[n]===r?'selected':''}>${RN[r]}</option>`).join('')}</select><td><button class="${isAlive(n)?'o':'r'}" data-a="live" data-n="${n}">${isAlive(n)?'생존':'사망'}</button><td><button class="o" data-a="rc" data-n="${n}">초기화</button></tr>`).join('')+`</table></div>`;
+ h=`<div data-g="${glowKey(ph)}">${h}</div>`;if(h===S._last)return;S._last=h;$.innerHTML=h;
 }
 $.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset,b)};
 $.oninput=e=>S.ui[e.target.id]=e.target.value;

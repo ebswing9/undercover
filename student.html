@@ -29,7 +29,7 @@ button.sm{padding:8px 10px;font-size:12px;width:auto;margin:3px 4px 3px 0}button
 .msg{font-size:30px;font-weight:900;text-align:center;line-height:1.45;padding:34px 6px}.anim .msg{animation:pop .6s both}@keyframes pop{from{opacity:0;transform:scale(.8)}}
 .fab{position:fixed;right:16px;bottom:16px;width:54px;height:54px;border-radius:50%;padding:0;font-size:24px;background:var(--card);border:1px solid var(--line);margin:0;z-index:5}
 .sheet{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:24px;z-index:9}.sheet .card{width:100%;max-width:380px;text-align:center}
-.flip{perspective:900px;height:270px;margin:14px 0;cursor:pointer}.in{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}.flip.on .in{transform:rotateY(180deg)}
+.flip{perspective:900px;height:170px;margin:14px 0;cursor:pointer}.in{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}.flip.on .in{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px}
 .front{background:linear-gradient(135deg,#252d5e,#141a38);border:1px dashed var(--mu);color:var(--mu);font-size:18px}.back{transform:rotateY(180deg);background:#10152e;border:2px solid}
 textarea,input{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0f1530;color:var(--tx);margin:4px 0}
@@ -67,7 +67,10 @@ button.ghost,.pick{background:transparent;color:var(--mu);border:1px solid #2a2a
 .fab{background:#0c0c0c;border:1px solid var(--pri);color:var(--pri);border-radius:3px}
 .face.front,.face.back{border-radius:4px;background:#0c0c0c}.face.back{border:1px solid var(--pri);box-shadow:none}
 h2::before{content:'> ';color:var(--mu)}input,textarea{background:#080808;border-radius:3px}
-</style></head><body><div id="app">연결 중...</div>
+.lo{width:30px;height:30px;padding:0;margin:0 auto 0 8px;color:var(--mu);border-color:#2a2a2a;display:inline-flex;align-items:center;justify-content:center}
+.face h2{font-size:19px;margin:0 0 6px}.face p{margin:4px 0;font-size:14px;line-height:1.5}.face h2::before{content:''}
+.team.J{border-color:#fcd34d}.team.J h4{color:#fcd34d}.chip.J{background:transparent;border:1px solid #fcd34d;color:#fcd34d}
+</style><link rel="stylesheet" href="./ui.css"></head><body><div id="app">연결 중...</div>
 <script type="module">
 import {TERMS as T} from './terms.js';
 import {PHASES} from './phases.js';
@@ -75,20 +78,21 @@ import {hy} from './icons.js';
 import {R,get,set,update,onValue,chooseSide,remaining,GAME} from './firebase.js';
 import {picksPerUndercover} from './logic.js';
 const $=document.getElementById('app'),card=h=>`<div class="card">${h}</div>`;
-const S={meta:{},students:{},board:{},timer:null,rounds:{},night:{},priv:{},me:null,ready:false,auth:false,pick:null,first:false,err:'',sel:[],selPh:'',k:1,show:false,flip:false,wants:null,wsent:null,subbed:false};
+const S={meta:{},students:{},board:{},timer:null,rounds:{},night:{},roster:{},priv:{},me:null,ready:false,auth:false,pick:null,first:false,err:'',sel:[],selPh:'',k:1,show:false,flip:false,wants:null,wsent:null,subbed:false};
+const nm=n=>S.roster?.[n]||n;
 const joined=()=>S.auth&&S.me&&S.students[S.me];
 const eff=()=>S.priv.awakened?'undercover':S.priv.role==='agent'?'player':S.priv.role;
 const alive=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false&&S.students[n].in);
 const col=s=>s==='A'?'A':'B';
-const chip=(n,c='',cur)=>`<span class="chip ${c} ${String(n)===String(S.me)?'me':''} ${cur?'cur':''}">${n}</span>`;
-const grid=(list,k,tk=[])=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n),t=tk.includes(String(n))&&i<0;return `<button data-t="${n}" class="${i>=0?'on':''}" ${t?'disabled':''}>${n}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
+const chip=(n,c='',cur)=>`<span class="chip ${c} ${String(n)===String(S.me)?'me':''} ${cur?'cur':''}">${nm(n)}</span>`;
+const grid=(list,k,tk=[])=>`<div class="grid">${list.map(n=>{const i=S.sel.indexOf(n),t=tk.includes(String(n))&&i<0;return `<button data-t="${n}" class="${i>=0?'on':''}" ${t?'disabled':''}>${nm(n)}${i>=0&&k>1?`<small>(${i+1})</small>`:''}</button>`}).join('')}</div>`;
 const RI=()=>{const r=S.priv.awakened?'undercover':S.priv.role;if(!r)return null;
- const M={undercover:['#ff4d6d',T.undercover,'정체를 숨기고 플레이어를 속이세요. 밤에는 함께 3명을 지목해요.'],player:['#22d3ee',T.player,'언더커버를 찾아내세요.'],doctor:['#3ddc97',T.doctor,'밤마다 한 명을 구할 수 있어요. (자기 자신 제외)'],agent:['#7c5cff',T.agent,T.agentDesc]};
- const [c,nm,ds]=M[r];return {c,nm,r,ds:S.priv.awakened?'각성했어요! 이제 언더커버로서 플레이어를 속이세요.':ds}};
-const roleBody=(ri,rk)=>`<h2>${ri.nm}</h2><p>${ri.ds}</p>${eff()==='undercover'&&S.priv.mates?.length?`<p class="mu">동료: ${S.priv.mates.map(n=>n+'번'+(S.students[n]?.alive===false?'(사망)':'')).join(', ')}</p>`:''}${eff()==='undercover'&&S.priv.wrong?.[rk]?`<p>이번 문제의 오답: <b>${S.priv.wrong[rk]}</b></p>`:''}`;
+ const M={undercover:['언더커버 · 잠입 담당','정체를 숨기고 플레이어를 속여서 승리하세요.'],player:['플레이어 · 수사 담당','언더커버를 찾아내어 모두와 함께 승리하세요.'],doctor:['의사 · 구조 담당','밤마다 한 명을 구할 수 있어요. 자신은 제외예요.'],agent:['더블 에이전트 · 대기','각성 전에는 플레이어처럼 행동하고 때를 기다려요.']};
+ const [nm,ds]=M[r];return {c:'#ededed',nm,r,ds:S.priv.awakened?'각성했어요. 이제 언더커버로서 플레이어를 속이세요!':ds}};
+const roleBody=(ri,rk)=>`<h2>${ri.nm}</h2><p>${ri.ds}</p><p class="mu">${eff()==='undercover'?`동료 ${(S.priv.mates||[]).map(n=>nm(n)+(S.students[n]?.alive===false?'(사망)':'')).join(', ')||'-'}${S.priv.wrong?.[rk]?' · 오답 '+S.priv.wrong[rk]:''}`:'이번 라운드 비밀 정보는 없어요.'}</p>`;
 const teams1=(mark)=>{const t=S.board.teams;if(!t)return '';
  return `<div class="two">${['A','B'].map(s=>`<div class="team ${s}"><h4 style="color:var(--${s})">${s} 진영${mark?`<span class="tag">${s===S.board.answer?'✓ 정답':'✗ 오답'}</span>`:''}</h4>${(t[s]||[]).map(n=>chip(n,s)).join('')||'<span class="mu">-</span>'}</div>`).join('')}</div>`};
-const teams=(mark)=>teams1(mark)+(S.board.teams&&S.board.jury?.length?`<div class="team" style="margin-top:10px"><h4>배심원</h4>${S.board.jury.map(n=>chip(n)).join('')}</div>`:'');
+const teams=(mark)=>teams1(mark)+(S.board.teams&&S.board.jury?.length?`<div class="team J" style="margin-top:10px"><h4>배심원</h4>${S.board.jury.map(n=>chip(n,'J')).join('')}</div>`:'');
 const spView=()=>{const sp=S.board.sp;if(!sp)return card('<p class="mu">곧 발표자를 호명해요. 잘 들어 보세요</p>');
  const ord=sp.order||[],k=sp.shown||0,shown=ord.slice(0,k),cur=ord[k-1],A=(sp.A||[]).map(String),B=(sp.B||[]).map(String);
  if(!A.length&&!B.length)return card(`<h4>발표 순서</h4>${shown.map(n=>chip(n,'',n===cur)).join('')||'<span class="mu">아직 공개 전이에요</span>'}`);
@@ -105,7 +109,7 @@ function render(){
  document.body.classList.toggle('nightbg',ph.startsWith('night'));
  const qv=q?.text?card(`<h4>${q.text}</h4><div class="opt"><i class="A">A</i>${q.A}</div><div class="opt"><i class="B">B</i>${q.B}</div>`):'';
  const wrongHint='';
- let h=`<div class="top"><span class="pill"><b>${m}번</b> · ${dead?(juror?T.jury:'관전'):'생존'}</span>${wrongHint}<span id="tm"></span></div>`;
+ let h=`<div class="top"><span class="pill"><b>${nm(m)}</b> · ${dead?(juror?T.jury:'관전'):'생존'}</span><button class="lo" data-lo="1" aria-label="로그아웃"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>${wrongHint}<span id="tm"></span></div>`;
  if(ph.endsWith('_speak')&&(b.speakers||[]).map(String).includes(String(m)))h+=`<div class="ban">[[mic]] 발표자예요! 앞으로 나와 주세요</div>`;
  if(ph==='lobby')h+=card('<h2>입장 완료</h2><p class="mu">선생님이 시작할 때까지 잠시 기다려 주세요.</p>');
  else if(ph==='apply'){const ord=(+S.me%2)?['U','P']:['P','U'],nm={U:T.undercover+' 희망',P:T.player+' 희망'};
@@ -126,13 +130,15 @@ function render(){
  else if(ph==='r2_jury'){h+=qv+teams();
   h+=!juror?card('<p class="mu">배심원이 어느 진영이 이겼는지 판정하고 있어요. [[scale]]</p>'):rd.verdict?.[m]?card('<h2>판정 완료 [[check]]</h2>'):card(`<h2>[[scale]] 어느 진영이 더 설득력 있었나요?</h2><button class="bA" data-vd="A">A 진영</button><button class="bB" data-vd="B">B 진영</button>`)}
  else if(ph.startsWith('night')){
-  if(dead)h+=card('<h2>[[moon]] 밤이에요</h2><p class="mu">조용히 기다려 주세요.</p>');
-  else if(role==='undercover'?nd.picks?.[m]:role==='doctor'?nd.doctor?.[m]:false)h+=card('<h2>제출 완료 [[check]]</h2><p class="mu">화면을 숨기고 기다려 주세요.</p>');
+  const ud=role==='undercover'?nd.picks?.[m]:role==='doctor'?nd.doctor?.[m]:nd.doubt?.[m];
+  if(dead)h+=card('<h2>밤이에요</h2><p class="mu">조용히 기다려 주세요.</p>');
+  else if(nd.king?.[m]&&ud)h+=card('<h2>제출 완료</h2><p class="mu">화면을 숨기고 기다려 주세요.</p>');
+  else if(!nd.king?.[m]){S.k=1;h+=card(`<h2>오늘의 설득왕</h2><p class="mu">낮의 발표에서 가장 믿을 만했던 사람을 고르세요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="king" ${S.sel.length?'':'disabled'}>다음</button>`)}
   else if(role==='undercover'){S.k=picksPerUndercover(S.meta.ucAlive||3);const mates=(S.priv.mates||[]).map(String),taken=mates.flatMap(x=>[...(nd.picks?.[x]||[]),...(nd.draft?.[x]||[])].map(String));
-   h+=card(`<h2>[[moon]] ${S.k}명 지목</h2><p class="mu">${S.k>1?'누른 순서가 1순위, 2순위예요.':''}</p>${grid(alive().filter(n=>n!==String(m)&&!mates.includes(n)),S.k,taken)}<p class="mu">동료가 고른 사람: ${[...new Set(taken)].map(n=>n+'번').join(', ')||'아직 없음'}</p><button data-sub="night" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}
-  else if(role==='doctor'){S.k=1;h+=card(`<h2>[[moon]] 누구를 구할까요?</h2><p class="mu">자기 자신은 고를 수 없어요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doc" ${S.sel.length?'':'disabled'}>제출</button>`)}
-  else h+=card(`<h2>[[moon]] 밤이에요</h2><p class="mu">추리 메모를 남겨 보세요. (이 기기에만 저장돼요)</p><textarea rows="6" id="memo">${localStorage.memo||''}</textarea>`)}
- else if(ph.endsWith('_execute')||ph.startsWith('morning'))h+=b.msg?`<div class="msg">${b.msg}</div>`:card('<p class="mu">곧 결과를 발표해요...</p>');
+   h+=card(`<h2>${S.k}명 지목</h2><p class="mu">${S.k>1?'누른 순서가 1순위, 2순위예요.':''}</p>${grid(alive().filter(n=>n!==String(m)&&!mates.includes(n)),S.k,taken)}<p class="mu">동료가 고른 사람: ${[...new Set(taken)].map(n=>nm(n)).join(', ')||'아직 없음'}</p><button data-sub="night" ${S.sel.length===S.k?'':'disabled'}>제출</button>`)}
+  else if(role==='doctor'){S.k=1;h+=card(`<h2>누구를 구할까요?</h2><p class="mu">자기 자신은 고를 수 없어요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doc" ${S.sel.length?'':'disabled'}>제출</button>`)}
+  else{S.k=1;h+=card(`<h2>수상한 사람 기록</h2><p class="mu">이 선택은 다른 사람에게 보이지 않아요.</p>${grid(alive().filter(n=>n!==String(m)),1)}<button data-sub="doubt" ${S.sel.length?'':'disabled'}>제출</button>`)}}
+  else if(ph.endsWith('_execute')||ph.startsWith('morning'))h+=b.msg?`<div class="msg">${b.msg}</div>`:card('<p class="mu">곧 결과를 발표해요...</p>');
  else if(ph==='result')h+=`<div class="msg">${b.result||'결과를 기다려요'}</div>`+(b.finalRoles?card(`<h4>모두의 역할</h4>${Object.entries(b.finalRoles).map(([n,r])=>`<span class="chip">${n}<small style="margin-left:4px;font-weight:400">${r}</small></span>`).join('')}`):'');
  if(ri&&PHASES.indexOf(ph)>PHASES.indexOf('rolesReveal'))h+=`<button class="fab" data-show="1">[[mask:26]]</button>`;
  if(S.show&&ri)h+=`<div class="sheet" data-show="1">${card(roleBody(ri,rk))}</div>`;
@@ -153,24 +159,26 @@ async function doLogin(){const n=S.pick,c=document.getElementById('c1').value.tr
  S.err='';enter(n,c)}
 $.onclick=async e=>{
  navigator.vibrate?.(12);
- const f=e.target.closest('[data-flip]');if(f){S.flip=!S.flip;f.classList.toggle('on');if(S.flip)set(R('seen/'+S.me),true);return}
- const sh=e.target.closest('[data-show]');if(sh){S.show=!S.show;return render()}
- const b=e.target.closest('button');if(!b)return;const d=b.dataset,ph=S.meta.phase,rk=ph?.slice(0,2),m=S.me;
+ const f=e.target.closest('[data-flip]');if(f){S.flip=!S.flip;f.classList.toggle('on');if(S.flip){set(R('seen/'+S.me),true);clearTimeout(S.ft);S.ft=setTimeout(()=>{S.flip=false;document.querySelector('[data-flip]')?.classList.remove('on')},5000)}return}
+ const sh=e.target.closest('[data-show]');if(sh){S.show=!S.show;clearTimeout(S.st);if(S.show)S.st=setTimeout(()=>{S.show=false;render()},5000);return render()}
+ const b=e.target.closest('button');if(!b)return;if(b.dataset.lo){if(confirm('로그아웃할까요?')){localStorage.removeItem('num_'+GAME);localStorage.removeItem('code_'+GAME);location.reload()}return}const d=b.dataset,ph=S.meta.phase,rk=ph?.slice(0,2),m=S.me;
  if(d.n){S.first=!(await get(R('codes/'+d.n))).val();S.pick=d.n;S.err='';return render()}
  if(d.back){S.pick=null;return render()}
  if(d.login)return doLogin();
  if(d.t){if(S.k===1)S.sel=[d.t];else{const i=S.sel.indexOf(d.t);if(i>=0)S.sel.splice(i,1);else if(S.sel.length<S.k)S.sel.push(d.t);else S.sel[S.k-1]=d.t}
-  if(S.meta.phase?.startsWith('night')&&eff()==='undercover')set(R(`night/${S.meta.phase.slice(-1)}/draft/${S.me}`),S.sel);return render()}
+  if(S.meta.phase?.startsWith('night')&&eff()==='undercover'&&S.night[S.meta.phase.slice(-1)]?.king?.[S.me])set(R(`night/${S.meta.phase.slice(-1)}/draft/${S.me}`),S.sel);return render()}
  if(d.w){S.wants=d.w;return render()}
  if(d.wsend){await set(R('apply/'+m),S.wants);await set(R('applied/'+m),true);return}
  if(d.c){eff()==='undercover'&&rk==='r1'?await set(R(`rounds/${rk}/choices/${m}`),{side:S.priv.wrong?.r1||d.c}):await chooseSide(rk,m,d.c,S.meta.cap||99);return}
  if(d.sub){const nk=ph.slice(-1);
+  if(d.sub==='king'){await set(R(`night/${nk}/king/${m}`),S.sel[0]);S.sel=[];return render()}
+  if(d.sub==='doubt'){await set(R(`night/${nk}/doubt/${m}`),S.sel[0]);return}
   if(d.sub==='vote')await set(R(`rounds/${rk}/votes/${m}`),S.sel);
   else if(d.sub==='night')await set(R(`night/${nk}/picks/${m}`),S.sel);
   else await set(R(`night/${nk}/doctor/${m}`),S.sel[0]);return}
  if(d.vd){await set(R('rounds/r2/verdict/'+m),d.vd)}};
 (async()=>{
- for(const[p,k]of [['meta','meta'],['students','students'],['board','board'],['timer','timer'],['rounds','rounds'],['night','night']])
+ for(const[p,k]of [['meta','meta'],['students','students'],['board','board'],['timer','timer'],['rounds','rounds'],['night','night'],['roster','roster']])
   onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});render()});
  S.ready=true;
  const n=localStorage['num_'+GAME],c=localStorage['code_'+GAME];
