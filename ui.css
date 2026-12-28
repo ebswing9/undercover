@@ -41,3 +41,7 @@ button.o{background:var(--sf3);color:var(--tx);border:1px solid var(--bd2)}butto
 .tc{display:flex;gap:14px;align-items:center;background:#17171a;border:1px solid #5a5a66;border-radius:var(--r);padding:18px 22px;box-shadow:0 20px 60px #000;max-width:320px;animation:tp .25s both}
 .tc svg{color:var(--B);flex:none}.tc b{font-size:16px}.tc p{margin:2px 0 0;color:var(--mu);font-size:13px}
 @keyframes fi{from{opacity:0}}@keyframes fo{to{opacity:0}}@keyframes tp{from{transform:translateY(10px) scale(.96);opacity:0}}
+/* 현재 발표자는 반짝이는 글로우, 나는 점선 테두리로 구분 */
+.chip.cur{background:var(--pri)!important;color:#000!important;border-color:var(--pri)!important;transform:none!important;animation:cg 1.3s infinite}
+@keyframes cg{50%{box-shadow:0 0 0 3px #ffffff33,0 0 20px #ffffffaa}}
+.chip.me{outline:1px dashed var(--tx);outline-offset:3px}

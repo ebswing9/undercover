@@ -53,14 +53,18 @@ main{padding:0 4vw}.title{font-size:clamp(40px,10vh,100px)}.sub{font-size:clamp(
 .g{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px}
 .n{background:transparent;border:1px solid #6a6a72;font-weight:400;font-size:clamp(12px,2vh,18px);padding:3px 0}.n small{font-size:10px;height:12px}
 .n.dead{border-color:#242424;color:#444}.n.dead.uc small{color:var(--bad)}
+#fit{display:flex;flex-direction:column;align-items:center;gap:2.4vh;width:100%}
 </style><link rel="stylesheet" href="./ui.css"></head><body>
 <header><span id="ph"></span><span id="tm"></span></header>
 <main id="main"></main><footer><div class="g" id="g"></div></footer>
 <script type="module">
 import {PHASE_LABEL} from './phases.js';
 import {login,R,onValue,remaining} from './firebase.js';
-const S={meta:{},students:{},board:{},timer:null,q:{},applied:{},seen:{},roster:{}},E=id=>document.getElementById(id);let last='';
+import {TEXTS} from './texts.js';
+const S={meta:{},students:{},board:{},timer:null,q:{},applied:{},seen:{},roster:{},texts:{}},E=id=>document.getElementById(id);let last='';
 const nm=n=>S.roster[n]||n;
+const tx=k=>S.texts?.[k]??TEXTS[k]?.[1]??'';
+
 const chip=(n,c='',cur,done)=>`<span class="cp ${c} ${cur?'cur':''} ${done?'done':''}">${nm(n)}</span>`;
 const col=(t,c,l,cur,dn,cls='')=>`<div class="col ${c} ${cls}"><h3>${t}</h3><div class="cl">${(l||[]).map(n=>chip(n,c,String(n)===cur,dn.includes(String(n)))).join('')||'<span class="sub">-</span>'}</div></div>`;
 const resView=r=>{const L=r.list||[];return `<div class="msg">${r.title||'결과'}</div><div class="rl">${L.map((x,i)=>`<div class="rc ${x.uc?'uc':''}" style="animation-delay:${.6+i*.8}s"><b>${nm(x.n)}</b><span>${x.role||'사망'}</span></div>`).join('')}</div>`+(r.night?`${r.saved?'<div class="sub">그러나 한 명은 구조되었습니다</div>':''}${r.kingTop?.length?`<div class="sub" style="margin-top:1vh">가장 많은 신뢰의 증표를 받은 사람 · ${r.kingTop.map(x=>nm(x.n)+' ('+x.c+'개)').join(', ')}</div>`:''}`:`<div class="sub">언더커버 ${r.u}명 · 플레이어 ${r.p}명 · 지금까지 언더커버 ${r.ucDead}명 검거</div>`)};
@@ -74,33 +78,35 @@ function render(){
  const spot=cur?`<div class="spot ${side}"><small>지금 발표${side?' · '+side+' 진영':''}</small><b>${nm(cur)}</b></div>`:'<div class="sub">발표자를 호명합니다</div>';
  let m='';
  if(b.notice)m=`<div class="title">${b.notice}</div>`;
- else if(ph==='lobby')m='<div class="title">UNDERCOVER</div><div class="sub">잠시 후 시작합니다</div>';
- else if(ph==='apply')m=`<div class="title">역할 신청</div><div class="sub"><b class="gr">제출 ${Object.keys(S.applied).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명</b> · 신청 내용은 비밀</div>`;
- else if(ph==='rolesReveal')m=`<div class="title">역할 확인</div><div class="sub">카드를 눌러 확인하고, 절대 보여주지 마세요 · <b class="gr">확인 ${Object.keys(S.seen).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명</b></div>`;
+ else if(ph==='lobby')m=`<div class="title">UNDERCOVER</div><div class="sub">${tx('b.lobby_sub')}</div>`;
+ else if(ph==='apply')m=`<div class="title">${tx('b.apply_title')}</div><div class="sub"><b class="gr">제출 ${Object.keys(S.applied).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명</b> · ${tx('b.apply_sub')}</div>`;
+ else if(ph==='rolesReveal')m=`<div class="title">${tx('b.roles_title')}</div><div class="sub">${tx('b.roles_sub')} · <b class="gr">확인 ${Object.keys(S.seen).length} / ${Object.keys(S.students).filter(n=>S.students[n].in).length}명</b></div>`;
  else if(ph.endsWith('_question'))m=opts()+'<div class="sub">곧 선택이 시작됩니다</div>';
- else if(ph.endsWith('_choose'))m=opts()+'<div class="sub">선택하세요 · 선택 인원은 비밀</div>';
- else if(ph==='r2_huddle')m=qs+cols()+'<div class="sub">같은 진영끼리 상의하여 발표자를 선정해주세요</div>';
+ else if(ph.endsWith('_choose'))m=opts()+`<div class="sub">${tx('b.choose_sub')}</div>`;
+ else if(ph==='r2_huddle')m=qs+cols()+`<div class="sub">${tx('b.huddle_sub')}</div>`;
  else if(ph==='r3_speak')m=spot+`<div class="cl" style="justify-content:center">${ord.map(n=>chip(n,'',n===cur,dn.includes(n))).join('')}</div><div class="sub">${Math.min(k,ord.length)}/${ord.length}명 공개</div>`;
  else if(ph.endsWith('_speak'))m=qs+spot+cols();
  else if(ph==='r1_reveal')m=opts(true)+cols(true);
- else if((ph==='r1_vote'||ph==='r3_vote')&&b.voteClosed)m='<div class="title">투표 마감!</div><div class="sub">결과를 집계하고 있습니다</div>';
+ else if((ph==='r1_vote'||ph==='r3_vote')&&b.voteClosed)m=`<div class="title">${tx('b.votec_title')}</div><div class="sub">${tx('b.votec_sub')}</div>`;
  else if(ph==='r1_vote')m=`<div class="title">${b.revote?'재투표':'투표 시간'}</div><div class="sub">${b.revote?'동점자 중 ':'오답자 중 '}${b.votes||2}명을 지목하세요</div><div class="cl" style="justify-content:center">${(b.candidates||[]).map(n=>chip(n)).join('')}</div>`;
- else if(ph==='r2_jury')m=qs+cols()+'<div class="sub">배심원이 판정 중입니다</div>';
+ else if(ph==='r2_jury')m=qs+cols()+`<div class="sub">${tx('b.jury_sub')}</div>`;
  else if(ph==='r3_vote')m=`<div class="title">${b.revote?'최종 재투표':'최종 투표'}</div><div class="sub">가장 수상한 사람을 지목하세요</div>`;
  else if(b.kingRes?.length&&ph.startsWith('morning'))m=`<div class="sub">신뢰의 증표</div><div class="title">${b.kingRes.map(x=>nm(x.n)).join(', ')}</div><div class="sub">가장 많은 신뢰의 증표를 받았습니다 (${b.kingRes[0].c}개)</div>`;
- else if(ph.endsWith('_execute')||ph.startsWith('morning')||(ph==='result'&&b.res&&!b.showResult))m=b.res?resView(b.res):b.msg?`<div class="msg">${b.msg}</div>`:(ph.startsWith('morning')?'<div class="title">날이 밝았습니다</div><div class="sub dots"></div>':'<div class="title dots"></div>');
- else if(ph.startsWith('night'))m='<div class="title">밤이 되었습니다</div><div class="sub">모두 조용히 · 화면을 가려 주세요</div>';
+ else if(ph.endsWith('_execute')||ph.startsWith('morning')||(ph==='result'&&b.res&&!b.showResult))m=b.res?resView(b.res):b.msg?`<div class="msg">${b.msg}</div>`:(ph.startsWith('morning')?`<div class="title">${tx('b.morning_title')}</div><div class="sub dots"></div>`:'<div class="title dots"></div>');
+ else if(ph.startsWith('night'))m=`<div class="title">${tx('b.night_title')}</div><div class="sub">${tx('b.night_sub')}</div>`;
  else if(ph==='result')m=`<div class="msg">${b.result||'…'}</div>${b.finalStat?`<div class="sub">언더커버 ${b.finalStat.total}명 중 <b class="gr">${b.finalStat.caught}명 검거</b> · ${b.finalStat.alive}명 생존</div>`:''}`;
  const key=ph+'|'+(b.notice||'')+(b.res?'r':'')+(b.kingRes?'k':'')+(b.showResult?'s':'')+(b.revote||0)+(b.voteClosed?'c':'')+(cur||'');const an=key!==S._key;S._key=key;
- if(m!==last){E('main').className=an?'anim':'';E('main').innerHTML=m;last=m}
+ if(m!==last){E('main').className=an?'anim':'';E('main').innerHTML=`<div id="fit">${m}</div>`;last=m;fit()}
  const ids=Object.keys(S.students).sort((a,c)=>a-c),fin=b.finalRoles;
  const gh=ids.map(n=>{const s=S.students[n],d=s.alive===false,ok=(ph==='apply'&&S.applied[n])||(ph==='rolesReveal'&&S.seen[n]);
   return `<div class="n ${d?'dead':''} ${d&&s.revealed==='언더커버'?'uc':''} ${s.in?'':'off'} ${ok?'done':''}">${nm(n)}<small>${ph==='apply'?(S.applied[n]?'제출':''):ph==='rolesReveal'?(S.seen[n]?'확인':''):fin?fin[n]||'':(d&&s.revealed)||''}</small></div>`}).join('');
  if(gh!==S._g){S._g=gh;E('g').innerHTML=gh}
 }
+function fit(){const f=E('fit'),mn=E('main');if(!f)return;f.style.transform='none';const k=Math.min(1,(mn.clientHeight-6)/f.offsetHeight,(mn.clientWidth-6)/f.offsetWidth);f.style.transform=k<1?`scale(${k})`:'none'}
+window.addEventListener('resize',fit);
 setInterval(()=>{const t=S.timer,e=E('tm'),r=t?remaining(t):0;e.textContent=t?r:'';e.className=t&&r<=5?'low':''},300);
 (async()=>{await login();
- for(const[p,f]of [['meta',v=>S.meta=v||{}],['students',v=>S.students=v||{}],['board',v=>S.board=v||{}],['timer',v=>S.timer=v],['applied',v=>S.applied=v||{}],['seen',v=>S.seen=v||{}],['roster',v=>S.roster=v||{}],
+ for(const[p,f]of [['meta',v=>S.meta=v||{}],['students',v=>S.students=v||{}],['board',v=>S.board=v||{}],['timer',v=>S.timer=v],['applied',v=>S.applied=v||{}],['seen',v=>S.seen=v||{}],['roster',v=>S.roster=v||{}],['texts',v=>S.texts=v||{}],
   ['rounds/r1/q',v=>S.q.r1=v],['rounds/r2/q',v=>S.q.r2=v]])
   onValue(R(p),s=>{f(s.val());render()})})();
 </script></body></html>

@@ -61,7 +61,7 @@ function run(){
    if(!rd.verdict?.[n])job('j',()=>set(R('rounds/r2/verdict/'+n),side()),'판정');
    if(Math.random()<.01)job('q',()=>push(R('rounds/r2/jq'),{from:n,text:'근거가 뭔가요?'}),'질문')}
   if(ph.startsWith('night')&&alive){
-   if(role!=='undercover'&&!nd.king?.[n])job('k',()=>set(R(`night/${nk}/king/${n}`),shuffle(aliveN().filter(x=>x!==n))[0]),'설득왕');
+   if(role!=='undercover'&&role!=='doctor'&&!nd.king?.[n])job('k',()=>set(R(`night/${nk}/king/${n}`),shuffle(aliveN().filter(x=>x!==n))[0]),'설득왕');
    if(role==='undercover'&&!nd.picks?.[n]){const k=picksPerUndercover(S.meta.ucAlive||3),mates=(pv.mates||[]).map(String);
     if(k)job('p',()=>set(R(`night/${nk}/picks/${n}`),shuffle(aliveN().filter(x=>x!==n&&!mates.includes(x))).slice(0,k)),'지목')}
    if(role==='doctor'&&!nd.doctor?.[n])job('d',()=>set(R(`night/${nk}/doctor/${n}`),shuffle(aliveN().filter(x=>x!==n))[0]),'구조 선택')}
