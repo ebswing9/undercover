@@ -87,10 +87,11 @@ function render(){
  else if(ph==='r1_vote')m=`<div class="title">${b.revote?'재투표':'투표 시간'}</div><div class="sub">${b.revote?'동점자 중 ':'오답자 중 '}${b.votes||2}명을 지목하세요</div><div class="cl" style="justify-content:center">${(b.candidates||[]).map(n=>chip(n)).join('')}</div>`;
  else if(ph==='r2_jury')m=qs+cols()+'<div class="sub">배심원이 판정 중입니다</div>';
  else if(ph==='r3_vote')m=`<div class="title">${b.revote?'최종 재투표':'최종 투표'}</div><div class="sub">가장 수상한 사람을 지목하세요</div>`;
- else if(ph.endsWith('_execute')||ph.startsWith('morning'))m=b.res?resView(b.res):b.msg?`<div class="msg">${b.msg}</div>`:(ph.startsWith('morning')?'<div class="title">날이 밝았습니다</div><div class="sub dots"></div>':'<div class="title dots"></div>');
+ else if(b.kingRes?.length&&ph.startsWith('morning'))m=`<div class="sub">신뢰의 증표</div><div class="title">${b.kingRes.map(x=>nm(x.n)).join(', ')}</div><div class="sub">가장 많은 신뢰의 증표를 받았습니다 (${b.kingRes[0].c}개)</div>`;
+ else if(ph.endsWith('_execute')||ph.startsWith('morning')||(ph==='result'&&b.res&&!b.showResult))m=b.res?resView(b.res):b.msg?`<div class="msg">${b.msg}</div>`:(ph.startsWith('morning')?'<div class="title">날이 밝았습니다</div><div class="sub dots"></div>':'<div class="title dots"></div>');
  else if(ph.startsWith('night'))m='<div class="title">밤이 되었습니다</div><div class="sub">모두 조용히 · 화면을 가려 주세요</div>';
  else if(ph==='result')m=`<div class="msg">${b.result||'…'}</div>${b.finalStat?`<div class="sub">언더커버 ${b.finalStat.total}명 중 <b class="gr">${b.finalStat.caught}명 검거</b> · ${b.finalStat.alive}명 생존</div>`:''}`;
- const key=ph+'|'+(b.notice||'')+(b.res?'r':'')+(b.revote||0)+(b.voteClosed?'c':'')+(cur||'');const an=key!==S._key;S._key=key;
+ const key=ph+'|'+(b.notice||'')+(b.res?'r':'')+(b.kingRes?'k':'')+(b.showResult?'s':'')+(b.revote||0)+(b.voteClosed?'c':'')+(cur||'');const an=key!==S._key;S._key=key;
  if(m!==last){E('main').className=an?'anim':'';E('main').innerHTML=m;last=m}
  const ids=Object.keys(S.students).sort((a,c)=>a-c),fin=b.finalRoles;
  const gh=ids.map(n=>{const s=S.students[n],d=s.alive===false,ok=(ph==='apply'&&S.applied[n])||(ph==='rolesReveal'&&S.seen[n]);
