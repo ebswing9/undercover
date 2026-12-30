@@ -7,6 +7,7 @@ button.o{border-color:#3a3a42;color:#8b8b93}button.sv{background:#ececee;color:#
 input{font:inherit;padding:9px 10px;background:#0a0a0c;border:1px solid #5a5a66;color:#ececee;border-radius:6px}
 .row{padding:12px 0;border-bottom:1px solid #26262b}.row small{color:#8b8b93;display:block;margin-bottom:5px}.row input{width:calc(100% - 96px)}.row.chg input{border-color:#4ade80}
 .bar{position:sticky;top:0;background:#080809;padding:12px 0;z-index:5;border-bottom:1px solid #26262b}.gr{color:#4ade80}h1{font-size:22px;margin:4px 0}
+textarea{font:inherit;padding:9px 10px;background:#0a0a0c;border:1px solid #5a5a66;color:#ececee;border-radius:6px;resize:vertical;vertical-align:top;line-height:1.5}.row textarea{width:calc(100% - 96px)}.row.chg textarea{border-color:#4ade80}
 </style><link rel="stylesheet" href="./ui.css"></head><body><div id="app">연결 중...</div>
 <script type="module">
 import {G,get,set,update,onValue} from './firebase.js';
@@ -18,12 +19,12 @@ const n=()=>PHRASES.filter(p=>D[p.id]!=null&&D[p.id]!==saved(p)).length;
 function shell(){$.innerHTML=`<div class="bar"><h1>문구 편집 <small style="color:#8b8b93;font-size:13px">모든 반 공통</small></h1>
 <button data-tab="s" class="o">학생 화면</button><button data-tab="b" class="o">전자칠판</button> <input id="q" placeholder="문구 검색" style="width:180px">
 <span style="float:right"><span id="cnt"></span> <button class="sv" id="save">저장</button></span></div>
-<p style="color:#8b8b93;line-height:1.6">칸을 고치고 <b>저장</b>을 눌러야 반영돼요. 비우거나 기본값으로 되돌리면 원래 문구가 나와요.<br>같은 글자가 들어간 다른 문구도 함께 바뀔 수 있어요(긴 문구가 먼저 적용돼요). 화면에서 자동으로 들어가는 이름·숫자는 문구 목록에 없어요.</p><div id="list"></div>`;list();count()}
+<p style="color:#8b8b93;line-height:1.6">칸을 고치고 <b>저장</b>을 눌러야 반영돼요. 줄바꿈은 <b>Enter</b>로 해요. 비우거나 기본값으로 되돌리면 원래 문구가 나와요.<br>같은 글자가 들어간 다른 문구도 함께 바뀔 수 있어요(긴 문구가 먼저 적용돼요). 화면에서 자동으로 들어가는 이름·숫자는 문구 목록에 없어요.</p><div id="list"></div>`;list();count()}
 function list(){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
  const L=PHRASES.filter(p=>p.w===tab&&(!q||p.t.includes(q)||val(p).includes(q)));
- document.getElementById('list').innerHTML=L.map(p=>`<div class="row ${val(p)!==saved(p)?'chg':''}"><small>${esc(p.t)}</small><input data-id="${p.id}" value="${esc(val(p))}"><button class="o" data-reset="${p.id}">기본값</button></div>`).join('')||'<p>결과가 없어요.</p>'}
+ document.getElementById('list').innerHTML=L.map(p=>`<div class="row ${val(p)!==saved(p)?'chg':''}"><small>${esc(p.t)}</small><textarea data-id="${p.id}" rows="${Math.max(1,(val(p).match(/\n/g)||[]).length+1)}">${esc(val(p))}</textarea><button class="o" data-reset="${p.id}">기본값</button></div>`).join('')||'<p>결과가 없어요.</p>'}
 function count(){const c=n();document.getElementById('cnt').innerHTML=c?`<b>저장 안 된 변경 ${c}개</b>`:'<span class="gr">저장됨</span>';document.getElementById('save').disabled=!c}
-$.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;list();return}const id=e.target.dataset.id;if(!id)return;D[id]=e.target.value;e.target.closest('.row').classList.toggle('chg',D[id]!==saved(PHRASES.find(p=>p.id===id)));count()});
+$.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;list();return}const id=e.target.dataset.id;if(!id)return;D[id]=e.target.value;e.target.rows=Math.max(1,(e.target.value.match(/\n/g)||[]).length+1);e.target.closest('.row').classList.toggle('chg',D[id]!==saved(PHRASES.find(p=>p.id===id)));count()});
 $.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab){tab=b.dataset.tab;list();return}
  if(b.dataset.reset){D[b.dataset.reset]=PHRASES.find(p=>p.id===b.dataset.reset).t;list();count();return}

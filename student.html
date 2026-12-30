@@ -81,9 +81,11 @@ import {PHRASES} from './texts.js';
 const $=document.getElementById('app'),card=h=>`<div class="card">${h}</div>`;
 const S={meta:{},students:{},board:{},timer:null,rounds:{},night:{},roster:{},texts:{},priv:{},me:null,ready:false,auth:false,pick:null,first:false,err:'',sel:[],selPh:'',k:1,show:false,flip:false,wants:null,wsent:null,subbed:false};
 const nm=n=>S.roster?.[n]||n;
-const ov=html=>{const L=PHRASES.filter(p=>p.w==='s'&&S.texts[p.id]!=null&&S.texts[p.id]!==p.t).sort((a,b)=>b.t.length-a.t.length);if(!L.length)return html;return html.replace(/>([^<>]+)</g,(m,t)=>{let x=t;for(const p of L)if(x.includes(p.t))x=x.split(p.t).join(S.texts[p.id]);return '>'+x+'<'})};
+const ov=html=>{const L=PHRASES.filter(p=>p.w==='s'&&S.texts[p.id]!=null&&S.texts[p.id]!==p.t).sort((a,b)=>b.t.length-a.t.length);if(!L.length)return html;return html.replace(/>([^<>]+)</g,(m,t)=>{let x=t;for(const p of L)if(x.includes(p.t))x=x.split(p.t).join(S.texts[p.id].replace(/\n/g,'<br>'));return '>'+x+'<'})};
 
 
+
+let _rq;const rq=()=>{clearTimeout(_rq);_rq=setTimeout(render,30)};
 const joined=()=>S.auth&&S.me&&S.students[S.me];
 const eff=()=>S.priv.awakened?'undercover':S.priv.role==='agent'?'player':S.priv.role;
 const alive=()=>Object.keys(S.students).filter(n=>S.students[n].alive!==false&&S.students[n].in);
@@ -94,7 +96,7 @@ const RI=()=>{const r=S.priv.awakened?'undercover':S.priv.role;if(!r)return null
  const M={undercover:['언더커버 · 잠입 담당','정체를 숨기고 플레이어를 속여서 승리하세요.'],player:['플레이어 · 수사 담당','언더커버를 찾아내어 모두와 함께 승리하세요.'],doctor:['의사 · 구조 담당','밤마다 한 명을 구할 수 있어요. 자신은 제외예요.'],agent:['더블 에이전트 · 대기','각성 전에는 플레이어처럼 행동하고 때를 기다려요.']};
  const [nm,ds]=M[r];return {c:'#ededed',nm,r,ds:S.priv.awakened?'각성했어요. 이제 언더커버로서 플레이어를 속이세요!':ds}};
 const roleBody=(ri,rk)=>`<h2>${ri.nm}</h2><p>${ri.ds}</p><p class="mu">${eff()==='undercover'?`동료 ${(S.priv.mates||[]).map(n=>nm(n)+(S.students[n]?.alive===false?'(사망)':'')).join(', ')||'-'}${S.priv.wrong?.[rk]?' · 오답 '+S.priv.wrong[rk]:''}`:'이번 라운드 비밀 정보는 없어요.'}</p>`;
-const curSp=()=>{const sp=S.board.sp;return sp&&S.meta.phase?.endsWith('_speak')?String((sp.order||[])[(sp.shown||1)-1]??''):''};
+const curSp=()=>{const sp=S.board.sp;return sp&&S.meta.phase?.endsWith('_speak')?String((sp.order||[])[(sp.shown||0)-1]??''):''};
 const teams1=(mark)=>{const t=S.board.teams;if(!t)return '';
  return `<div class="two">${['A','B'].map(s=>`<div class="team ${s}"><h4 style="color:var(--${s})">${s} 진영${mark?`<span class="tag">${s===S.board.answer?'✓ 정답':'✗ 오답'}</span>`:''}</h4>${(t[s]||[]).map(n=>chip(n,s,String(n)===curSp())).join('')||'<span class="mu">-</span>'}</div>`).join('')}</div>`};
 const teams=(mark)=>teams1(mark)+(S.board.teams&&S.board.jury?.length?`<div class="team J" style="margin-top:10px"><h4>배심원</h4>${S.board.jury.map(n=>chip(n,'J')).join('')}</div>`:'');
@@ -156,8 +158,8 @@ function toast(t,s){const d=document.createElement('div');d.className='tst';d.in
 const err=m=>{S.err=m;render()};
 function sub(){if(S.subbed)return;S.subbed=true;
  onValue(R('kick/'+S.me),s=>{const v=s.val()||0;if(S.kb!=null&&v!==S.kb){localStorage['kicked_'+GAME]='1';localStorage.removeItem('num_'+GAME);localStorage.removeItem('code_'+GAME);location.reload()}});
- onValue(R('private/'+S.me),s=>{S.priv=s.val()||{};render()});
- onValue(R('apply/'+S.me),s=>{S.wsent=s.val();if(!S.wants)S.wants=S.wsent;render()})}
+ onValue(R('private/'+S.me),s=>{const nv=s.val()||{};if(nv.awakened&&S.priv.role&&!S.priv.awakened){S.show=true;clearTimeout(S.st);S.st=setTimeout(()=>{S.show=false;render()},8000);toast('각성했어요','이제 당신은 언더커버예요. 정체를 숨기고 플레이어를 속이세요.')}S.priv=nv;rq()});
+ onValue(R('apply/'+S.me),s=>{S.wsent=s.val();if(!S.wants)S.wants=S.wsent;rq()})}
 async function enter(n,c){S.me=n;S.auth=true;localStorage['num_'+GAME]=n;localStorage['code_'+GAME]=c;S.kb=(await get(R('kick/'+n))).val()||0;localStorage.removeItem('kicked_'+GAME);await update(R('students/'+n),{in:true});sub();render()}
 async function doLogin(){const n=S.pick,c=document.getElementById('c1').value.trim();
  if(!/^\d{4}$/.test(c))return err('숫자 4자리를 입력하세요');
@@ -187,9 +189,9 @@ $.onclick=async e=>{
   else await set(R(`night/${nk}/doctor/${m}`),S.sel[0]);return}
  if(d.vd){await set(R('rounds/r2/verdict/'+m),d.vd)}};
 (async()=>{
- onValue(G('texts'),s=>{S.texts=s.val()||{};render()});
+ onValue(G('texts'),s=>{S.texts=s.val()||{};rq()});
  for(const[p,k]of [['meta','meta'],['students','students'],['board','board'],['timer','timer'],['rounds','rounds'],['night','night'],['roster','roster']])
-  onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});render()});
+  onValue(R(p),s=>{S[k]=s.val()??(k==='timer'?null:{});rq()});
  S.ready=true;
  const n=localStorage['num_'+GAME],c=localStorage['code_'+GAME];
  if(n&&(await get(R('codes/'+n))).val()===c)await enter(n,c);else render();

@@ -6,21 +6,20 @@ export const shuffle = (a, rng = Math.random) => {
 };
 
 /** 역할 배정: 언더커버 3(희망자 우선, 부족하면 플레이어 희망자 중), 의사 1, 더블 에이전트 1(일반 플레이어 중) */
-export function assignRoles(ids, wants, rng = Math.random) {
+export function assignRoles(ids, wants, rng = Math.random, cfg = {}) {
+  const u = cfg.u ?? 3, d = cfg.d ?? 1, a = cfg.a ?? 1;
   const wantU = shuffle(ids.filter((i) => wants[i] === 'U'), rng);
   const rest = shuffle(ids.filter((i) => wants[i] !== 'U'), rng);
-  const us = [...wantU, ...rest].slice(0, 3);
+  const us = [...wantU, ...rest].slice(0, u);
   const others = shuffle(ids.filter((i) => !us.includes(i)), rng);
   const roles = {};
   us.forEach((i) => (roles[i] = 'undercover'));
-  roles[others[0]] = 'doctor';
-  roles[others[1]] = 'agent';
-  others.slice(2).forEach((i) => (roles[i] = 'player'));
+  others.forEach((i, k) => (roles[i] = k < d ? 'doctor' : k < d + a ? 'agent' : 'player'));
   return roles;
 }
 
 /** 선택 상한. 플레이어 상한 = floor(전체*비율) - 3 (언더커버 3자리를 양쪽에 예약) */
-export const playerCap = (total, ratio) => Math.max(1, Math.floor(total * ratio) - 3);
+export const playerCap = (total, ratio, u = 3) => Math.max(1, Math.floor(total * ratio) - u);
 
 /** 트랜잭션 안에서 쓰는 함수: counts={A,B} 와 희망 진영 → 새 counts, 배정 결과 */
 export function placeInCap(counts, side, cap) {
@@ -60,13 +59,14 @@ export function mergePicks(picks, undercoverAlive, candidates, rng = Math.random
 }
 
 /** 밤 결과: 의사가 지목 대상 중 1명을 고르면 그 사람은 생존 */
-export function resolveNight(targets, doctorPick) {
-  const saved = targets.includes(doctorPick) ? doctorPick : null;
-  return { targets, saved, dead: targets.filter((t) => t !== saved) };
+export function resolveNight(targets, doctorPicks) { // 의사가 여러 명이면 각자 한 명씩 구조
+  const picks = [].concat(doctorPicks).filter(Boolean).map(String);
+  const savedL = targets.filter((t) => picks.includes(String(t)));
+  return { targets, saved: savedL.length ? savedL : null, dead: targets.filter((t) => !savedL.includes(t)) };
 }
 
 /** 생존 언더커버 수별 지목 칸 수 */
-export const picksPerUndercover = (n) => ({ 3: 1, 2: 2, 1: 3 }[n] || 0);
+export const picksPerUndercover = (n) => (n > 0 ? Math.ceil(3 / n) : 0); // 밤에 총 3명이 되도록 나눠 지목
 
 /** 투표 집계: votes={투표자:[대상...]} → 득표 순 정렬 + 커트라인 동점 */
 export function tally(votes, n) {
@@ -94,10 +94,10 @@ export const needAwaken = (g) =>
   !g.awakened && g.agentAlive && g.undercoverAlive === 0;
 
 /** 최종 판정 */
-export function finalResult({ caught, awakened, agentCaught }) {
+export function finalResult({ caught, awakened, agentCaught, total = 3 }) {
   if (awakened) return agentCaught ? 'players' : 'undercover';
-  if (caught >= 3) return 'players';
-  if (caught === 2) return 'draw';
+  if (caught >= total) return 'players';
+  if (total >= 3 && caught === total - 1) return 'draw';
   return 'undercover';
 }
 

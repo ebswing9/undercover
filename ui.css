@@ -45,3 +45,8 @@ button.o{background:var(--sf3);color:var(--tx);border:1px solid var(--bd2)}butto
 .chip.cur{background:var(--pri)!important;color:#000!important;border-color:var(--pri)!important;transform:none!important;animation:cg 1.3s infinite}
 @keyframes cg{50%{box-shadow:0 0 0 3px #ffffff33,0 0 20px #ffffffaa}}
 .chip.me{outline:1px dashed var(--tx);outline-offset:3px}
+/* 한글은 글자 중간이 아니라 띄어쓰기에서 줄바꿈 */
+body{word-break:keep-all;overflow-wrap:anywhere}
+h2,.title,.sub,.msg,.q{text-wrap:balance}
+/* 내 이름은 굵고 선명하게 */
+.chip.me{font-weight:900;color:#fff;background:#2a2a31;border:2px solid #fff;outline:none}
